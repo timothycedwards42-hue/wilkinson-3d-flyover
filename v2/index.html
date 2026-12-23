@@ -6,6 +6,31 @@
   <title>91 Wilkinson Road — Realistic 3D Flyover (v2)</title>
   <script src="https://www.gstatic.com/antigravity/web/dev/tailwindcss.min.js"></script>
   <style>
+    html, body {
+      width: 100%;
+      height: 100%;
+      margin: 0;
+      padding: 0;
+      overflow: hidden;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+    #glcanvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      cursor: grab;
+      touch-action: none;
+    }
+    #glcanvas:active {
+      cursor: grabbing;
+    }
+    .panel-glass {
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+    }
+  </style>
+<style>
     :root {
       --background: #f8fafc;
       --foreground: #0f172a;
@@ -176,43 +201,60 @@
       <span id="roomLabel" class="text-[11px] font-semibold tracking-tight">Dining / Lounge</span>
       <span class="text-[10px] text-[var(--muted-foreground)]">Click room to go</span>
     </div>
-    <svg id="floorPlanSvg" viewBox="-16.5 -10 33 24" class="w-full h-auto block cursor-pointer select-none rounded-lg bg-[var(--background)]/60 border border-[var(--border)]/60">
-      <!-- Terrace (North) -->
-      <rect data-room="terrace" x="-8" y="-9.2" width="16" height="1.1" rx="0.2" fill="#e2dccf" stroke="#94a3b8" stroke-width="0.12" />
-      <text data-room="terrace" x="0" y="-8.45" text-anchor="middle" font-size="0.95" fill="#475569">PERGOLA</text>
-      <!-- Main Pavilion -->
-      <rect data-room="lounge" x="-6.95" y="-8.12" width="5.8" height="7.45" fill="#f1ece1" stroke="#334155" stroke-width="0.16" />
-      <text data-room="lounge" x="-4.05" y="-4.1" text-anchor="middle" font-size="0.85" font-weight="600" fill="#1e293b">LOUNGE</text>
-      <rect data-room="dining" x="-1.15" y="-8.12" width="4.4" height="7.45" fill="#f5f0e6" stroke="#334155" stroke-width="0.12" />
-      <text data-room="dining" x="1.05" y="-4.1" text-anchor="middle" font-size="0.85" font-weight="600" fill="#1e293b">DINING</text>
-      <rect data-room="kitchen" x="3.25" y="-8.12" width="3.7" height="7.45" fill="#ede7db" stroke="#334155" stroke-width="0.16" />
-      <text data-room="kitchen" x="5.1" y="-4.1" text-anchor="middle" font-size="0.78" font-weight="600" fill="#1e293b">KITCHEN</text>
-      <!-- Hall 01 / Entry 01 Link (with exact CD131 corner overlaps!) -->
-      <rect data-room="hall" x="-8.98" y="-0.68" width="20.64" height="1.75" fill="#e9e2d3" stroke="#334155" stroke-width="0.14" />
-      <text data-room="hall" x="0.8" y="0.52" text-anchor="middle" font-size="0.92" font-weight="600" fill="#334155">HALL 01 / ENTRY</text>
+    <svg id="floorPlanSvg" viewBox="-16.5 -10.2 33 24.4" class="w-full h-auto block cursor-pointer select-none rounded-lg bg-[var(--background)]/60 border border-[var(--border)]/60">
+      <!-- Pergola (North) -->
+      <rect data-room="terrace" x="-8" y="-9.5" width="16" height="1.25" rx="0.2" fill="#e2dccf" stroke="#94a3b8" stroke-width="0.11" />
+      <text data-room="terrace" x="0" y="-8.62" text-anchor="middle" font-size="0.82" fill="#475569">PERGOLA</text>
+      <!-- Covered Terrace (West, 4.45m) & BBQ Terrace (East, 4.45m) -->
+      <rect data-room="lounge" x="-11.53" y="-8.0" width="4.58" height="7.32" fill="#e7e2d7" stroke="#94a3b8" stroke-width="0.11" />
+      <text data-room="lounge" x="-9.24" y="-4.15" text-anchor="middle" font-size="0.62" fill="#475569">COVERED</text>
+      <text data-room="lounge" x="-9.24" y="-3.35" text-anchor="middle" font-size="0.58" fill="#64748b">TERRACE</text>
+      <rect data-room="kitchen" x="6.95" y="-8.0" width="4.58" height="7.32" fill="#e7e2d7" stroke="#94a3b8" stroke-width="0.11" />
+      <text data-room="kitchen" x="9.24" y="-4.15" text-anchor="middle" font-size="0.62" fill="#475569">BBQ</text>
+      <text data-room="kitchen" x="9.24" y="-3.35" text-anchor="middle" font-size="0.58" fill="#64748b">TERRACE</text>
+      <!-- Main Pavilion Core (13.87 m clear, Grid 2 to Grid 3) -->
+      <rect data-room="lounge" x="-6.95" y="-8.12" width="5.8" height="7.45" fill="#f1ece1" stroke="#334155" stroke-width="0.15" />
+      <text data-room="lounge" x="-4.05" y="-4.1" text-anchor="middle" font-size="0.82" font-weight="600" fill="#1e293b">LOUNGE</text>
+      <rect data-room="dining" x="-1.15" y="-8.12" width="4.4" height="7.45" fill="#f5f0e6" stroke="#334155" stroke-width="0.11" />
+      <text data-room="dining" x="1.05" y="-4.1" text-anchor="middle" font-size="0.82" font-weight="600" fill="#1e293b">DINING</text>
+      <rect data-room="kitchen" x="3.25" y="-8.12" width="3.7" height="7.45" fill="#ede7db" stroke="#334155" stroke-width="0.15" />
+      <text data-room="kitchen" x="5.1" y="-4.1" text-anchor="middle" font-size="0.74" font-weight="600" fill="#1e293b">KITCHEN</text>
+      <!-- Single 23.05 m Main Pavilion Roof Overhang (dashed) -->
+      <rect x="-11.53" y="-8.18" width="23.06" height="7.52" fill="none" stroke="#2563eb" stroke-width="0.13" stroke-dasharray="0.55 0.35" pointer-events="none" />
+      <!-- Hall 01 / Entry 01 Link (with exact CD131 corner overlaps + D15/D16/D01 pop-outs!) -->
+      <path data-room="hall" d="M -8.98 -0.68 H 11.80 V 1.03 H 6.92 V 1.86 H 3.25 V 1.03 H 3.25 V 1.72 H -0.75 V 1.03 H -1.90 V 1.72 H -5.90 V 1.03 H -8.98 Z" fill="#e9e2d3" stroke="#334155" stroke-width="0.13" />
+      <text data-room="hall" x="0.8" y="0.45" text-anchor="middle" font-size="0.78" font-weight="600" fill="#334155">HALL 01 / ENTRY 01</text>
       <!-- Courtyard -->
-      <rect data-room="courtyard" x="-6.95" y="1.08" width="13.9" height="11.4" fill="#d9e4d2" stroke="#94a3b8" stroke-width="0.12" />
-      <text data-room="courtyard" x="0" y="6.8" text-anchor="middle" font-size="1.05" fill="#3f6212">COURTYARD</text>
-      <!-- West Pavilion (Main Bedroom Annex) -->
-      <rect data-room="bed1" x="-15.13" y="1.03" width="6.18" height="5.75" fill="#f1ece1" stroke="#334155" stroke-width="0.16" />
-      <text data-room="bed1" x="-12.04" y="4.2" text-anchor="middle" font-size="1.05" font-weight="600" fill="#1e293b">BED 01</text>
+      <rect data-room="courtyard" x="-6.95" y="1.08" width="13.87" height="11.49" fill="#d9e4d2" stroke="#94a3b8" stroke-width="0.11" />
+      <text data-room="courtyard" x="0" y="6.85" text-anchor="middle" font-size="1.0" fill="#3f6212">COURTYARD</text>
+      <!-- West Pavilion (Main Bedroom Annex: Grid 1 to Grid 2 = 8.18 m) -->
+      <rect data-room="bed1" x="-15.13" y="1.03" width="3.82" height="5.75" fill="#f1ece1" stroke="#334155" stroke-width="0.15" />
+      <text data-room="bed1" x="-13.22" y="4.2" text-anchor="middle" font-size="0.82" font-weight="600" fill="#1e293b">BED 01</text>
+      <rect data-room="bed1" x="-11.31" y="1.03" width="2.36" height="5.75" fill="#ede8dc" stroke="#334155" stroke-width="0.12" />
+      <text data-room="bed1" x="-10.13" y="4.2" text-anchor="middle" font-size="0.68" font-weight="600" fill="#334155">WIR</text>
       <rect data-room="hall2" x="-8.95" y="1.03" width="2.0" height="8.78" fill="#e9e2d3" stroke="#334155" stroke-width="0.12" />
-      <text data-room="hall2" x="-7.95" y="5.6" text-anchor="middle" font-size="0.78" fill="#334155" transform="rotate(-90 -7.95 5.6)">HALL 02</text>
+      <text data-room="hall2" x="-7.95" y="5.5" text-anchor="middle" font-size="0.72" fill="#334155" transform="rotate(-90 -7.95 5.5)">HALL 02</text>
+      <!-- Ensuite 01 recessed planting alcove -->
+      <rect x="-15.13" y="6.78" width="1.58" height="3.03" fill="#d9e4d2" stroke="#94a3b8" stroke-width="0.09" />
       <rect data-room="ensuite" x="-13.55" y="6.78" width="4.6" height="3.03" fill="#e4ebee" stroke="#334155" stroke-width="0.14" />
-      <text data-room="ensuite" x="-11.25" y="8.6" text-anchor="middle" font-size="0.95" font-weight="600" fill="#334155">ENS 01</text>
+      <text data-room="ensuite" x="-11.25" y="8.58" text-anchor="middle" font-size="0.82" font-weight="600" fill="#334155">ENS 01</text>
       <rect data-room="laundry" x="-15.13" y="9.81" width="8.18" height="2.76" fill="#e3e7e2" stroke="#334155" stroke-width="0.14" />
-      <text data-room="laundry" x="-11.04" y="11.5" text-anchor="middle" font-size="0.95" font-weight="600" fill="#334155">LAUNDRY</text>
-      <!-- East Pavilion (Kids Bedroom Annex) -->
-      <rect data-room="bath1" x="6.92" y="1.03" width="3.26" height="4.57" fill="#e4ebee" stroke="#334155" stroke-width="0.14" />
-      <text data-room="bath1" x="8.55" y="3.6" text-anchor="middle" font-size="0.88" font-weight="600" fill="#334155">BATH</text>
-      <rect data-room="rumpus" x="10.18" y="1.03" width="4.95" height="7.43" fill="#f1ece1" stroke="#334155" stroke-width="0.16" />
-      <text data-room="rumpus" x="12.65" y="5.0" text-anchor="middle" font-size="1.0" font-weight="600" fill="#1e293b">RUMPUS</text>
+      <text data-room="laundry" x="-11.04" y="11.48" text-anchor="middle" font-size="0.82" font-weight="600" fill="#334155">LAUNDRY</text>
+      <!-- East Pavilion (Kids Bedroom Annex: Grid 3 to Grid 4 = 8.22 m) -->
+      <rect data-room="bath1" x="6.92" y="1.03" width="3.26" height="1.62" fill="#dde8ec" stroke="#334155" stroke-width="0.12" />
+      <text data-room="bath1" x="8.55" y="2.08" text-anchor="middle" font-size="0.58" font-weight="600" fill="#334155">PWDR</text>
+      <rect data-room="bath1" x="6.92" y="2.65" width="3.26" height="2.95" fill="#e4ebee" stroke="#334155" stroke-width="0.14" />
+      <text data-room="bath1" x="8.55" y="4.38" text-anchor="middle" font-size="0.72" font-weight="600" fill="#334155">BATH</text>
+      <!-- East courtyard recessed niche -->
+      <rect x="6.92" y="5.60" width="2.73" height="1.90" fill="#d9e4d2" stroke="#94a3b8" stroke-width="0.09" />
+      <rect data-room="rumpus" x="10.18" y="1.03" width="4.95" height="7.43" fill="#f1ece1" stroke="#334155" stroke-width="0.15" />
+      <text data-room="rumpus" x="12.65" y="4.95" text-anchor="middle" font-size="0.88" font-weight="600" fill="#1e293b">RUMPUS</text>
       <rect data-room="bed3" x="6.92" y="7.50" width="4.13" height="5.07" fill="#f5f0e6" stroke="#334155" stroke-width="0.14" />
-      <text data-room="bed3" x="8.98" y="10.3" text-anchor="middle" font-size="0.98" font-weight="600" fill="#1e293b">BED 03</text>
+      <text data-room="bed3" x="8.98" y="10.3" text-anchor="middle" font-size="0.88" font-weight="600" fill="#1e293b">BED 03</text>
       <rect data-room="bed2" x="11.05" y="8.46" width="4.08" height="4.11" fill="#f5f0e6" stroke="#334155" stroke-width="0.14" />
-      <text data-room="bed2" x="13.09" y="10.8" text-anchor="middle" font-size="0.98" font-weight="600" fill="#1e293b">BED 02</text>
-      <!-- Doorway markers (D06 + exact corner overlap doors ID06, ID05, ID04) -->
-      <line x1="0.3" y1="-8.12" x2="2.2" y2="-8.12" stroke="#d97706" stroke-width="0.45" />
+      <text data-room="bed2" x="13.09" y="10.8" text-anchor="middle" font-size="0.88" font-weight="600" fill="#1e293b">BED 02</text>
+      <!-- Doorway markers (D06 green + annex overlap doors ID06, ID05, ID04 amber) -->
+      <line x1="0.3" y1="-8.12" x2="2.2" y2="-8.12" stroke="#15803d" stroke-width="0.45" />
       <line x1="-6.95" y1="-0.38" x2="-6.95" y2="0.68" stroke="#d97706" stroke-width="0.45" />
       <line x1="8.12" y1="1.03" x2="8.98" y2="1.03" stroke="#d97706" stroke-width="0.45" />
       <line x1="10.38" y1="1.03" x2="11.42" y2="1.03" stroke="#d97706" stroke-width="0.45" />
@@ -1424,7 +1466,7 @@
     const RUG = [0.76, 0.71, 0.63];
 
     const mainZ = -4.40, mainDepth = 7.45, mainWallH = 3.25;
-    mainMesh.addBox(0.0, -0.10, mainZ, 23.0, 0.28, 8.0, LIMESTONE, 4);
+    mainMesh.addBox(0.0, -0.10, mainZ, 23.05, 0.28, 8.0, LIMESTONE, 4);
     // Warm engineered oak floor inside Main Pavilion (top Y = 0.065, cleanly above exterior limestone plinth top Y = 0.04)
     mainMesh.addBox(0.0, 0.045, mainZ, 13.70, 0.04, 7.28, OAK, 12);
     // Reclaimed limewash brick base plinth along North facade (skipping D06 doorway opening!)
@@ -1467,7 +1509,7 @@
     mainMesh.addWindow(6.935, 1.35, -6.68, 1.00, 2.70, 'E', 1, { isDoor: true, kickRail: true, rows: 3 });   // D05
     mainMesh.addWindow(6.935, 1.35, -2.12, 1.00, 2.70, 'E', 1, { isDoor: true, kickRail: true, rows: 3 });   // D04
     // Covered terrace posts (West) & BBQ terrace posts (East) — TR-01 200 x 200 hardwood
-    [-11.0, 11.0].forEach(px => {
+    [-11.38, 11.38].forEach(px => {
       mainMesh.addBox(px, mainWallH / 2, -7.8, 0.2, mainWallH, 0.2, TIMBER_POST, 12);
       mainMesh.addBox(px, mainWallH / 2, -1.0, 0.2, mainWallH, 0.2, TIMBER_POST, 12);
       mainMesh.addBox(px, mainWallH - 0.12, -4.4, 0.1, 0.25, 7.0, TIMBER_POST, 12);
@@ -1509,7 +1551,7 @@
     });
 
     // Main Pavilion roof (31 deg, ridge RL 34.734 -> Y 5.534)
-    roofMesh.addGableRoofEW(0.0, mainZ, 22.8, mainDepth, mainWallH, 5.534, 0.45, 0.45, ZINCALUME, BLACKBUTT);
+    roofMesh.addGableRoofEW(0.0, mainZ, 23.05, mainDepth, mainWallH, 5.534, 0.45, 0.45, ZINCALUME, BLACKBUTT);
 
     // --- E. Flat-roof link hall (HALL 01 / ENTRY 01 — exact CD131 corner overlaps, FFL 29.650 -> Y = 0.45) ---
     // Extends West past Grid 2 (-6.955) to -8.985 (overlapping Hall 02 / Main Bedroom Annex)
