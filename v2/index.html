@@ -187,9 +187,9 @@
       <text data-room="dining" x="1.05" y="-4.1" text-anchor="middle" font-size="0.85" font-weight="600" fill="#1e293b">DINING</text>
       <rect data-room="kitchen" x="3.25" y="-8.12" width="3.7" height="7.45" fill="#ede7db" stroke="#334155" stroke-width="0.16" />
       <text data-room="kitchen" x="5.1" y="-4.1" text-anchor="middle" font-size="0.78" font-weight="600" fill="#1e293b">KITCHEN</text>
-      <!-- Hall 01 / Entry 01 Link -->
-      <rect data-room="hall" x="-7.0" y="-0.67" width="14.0" height="1.75" fill="#e9e2d3" stroke="#334155" stroke-width="0.14" />
-      <text data-room="hall" x="0" y="0.52" text-anchor="middle" font-size="0.95" font-weight="600" fill="#334155">HALL 01 / ENTRY</text>
+      <!-- Hall 01 / Entry 01 Link (with exact CD131 corner overlaps!) -->
+      <rect data-room="hall" x="-8.98" y="-0.68" width="20.64" height="1.75" fill="#e9e2d3" stroke="#334155" stroke-width="0.14" />
+      <text data-room="hall" x="0.8" y="0.52" text-anchor="middle" font-size="0.92" font-weight="600" fill="#334155">HALL 01 / ENTRY</text>
       <!-- Courtyard -->
       <rect data-room="courtyard" x="-6.95" y="1.08" width="13.9" height="11.4" fill="#d9e4d2" stroke="#94a3b8" stroke-width="0.12" />
       <text data-room="courtyard" x="0" y="6.8" text-anchor="middle" font-size="1.05" fill="#3f6212">COURTYARD</text>
@@ -211,10 +211,11 @@
       <text data-room="bed3" x="8.98" y="10.3" text-anchor="middle" font-size="0.98" font-weight="600" fill="#1e293b">BED 03</text>
       <rect data-room="bed2" x="11.05" y="8.46" width="4.08" height="4.11" fill="#f5f0e6" stroke="#334155" stroke-width="0.14" />
       <text data-room="bed2" x="13.09" y="10.8" text-anchor="middle" font-size="0.98" font-weight="600" fill="#1e293b">BED 02</text>
-      <!-- Doorway markers (open annex links & D06) -->
+      <!-- Doorway markers (D06 + exact corner overlap doors ID06, ID05, ID04) -->
       <line x1="0.3" y1="-8.12" x2="2.2" y2="-8.12" stroke="#d97706" stroke-width="0.45" />
-      <line x1="-7.0" y1="-0.55" x2="-7.0" y2="0.15" stroke="#d97706" stroke-width="0.45" />
-      <line x1="7.0" y1="-0.55" x2="7.0" y2="0.15" stroke="#d97706" stroke-width="0.45" />
+      <line x1="-6.95" y1="-0.38" x2="-6.95" y2="0.68" stroke="#d97706" stroke-width="0.45" />
+      <line x1="8.12" y1="1.03" x2="8.98" y2="1.03" stroke="#d97706" stroke-width="0.45" />
+      <line x1="10.38" y1="1.03" x2="11.42" y2="1.03" stroke="#d97706" stroke-width="0.45" />
       <!-- Live viewer marker & view cone -->
       <g id="mapMarker" transform="translate(1.2,-6.9) rotate(0)">
         <polygon points="0,0 -1.1,2.2 1.1,2.2" fill="#2563eb" fill-opacity="0.28" />
@@ -1510,46 +1511,51 @@
     // Main Pavilion roof (31 deg, ridge RL 34.734 -> Y 5.534)
     roofMesh.addGableRoofEW(0.0, mainZ, 22.8, mainDepth, mainWallH, 5.534, 0.45, 0.45, ZINCALUME, BLACKBUTT);
 
-    // --- E. Flat-roof link hall (HALL 01 / ENTRY 01 — hollow shell, FFL 29.650 -> Y = 0.45) ---
-    mainMesh.addBox(0.0, 0.45, 0.18, 13.85, 0.06, 1.85, OAK, 12);
+    // --- E. Flat-roof link hall (HALL 01 / ENTRY 01 — exact CD131 corner overlaps, FFL 29.650 -> Y = 0.45) ---
+    // Extends West past Grid 2 (-6.955) to -8.985 (overlapping Hall 02 / Main Bedroom Annex)
+    // Extends East past Grid 3 (+6.915) to +11.66 (overlapping Powder & Rumpus / Kids Bedroom Annex)
+    mainMesh.addBox((-8.985 + 11.66) / 2, 0.45, 0.18, 11.66 - (-8.985), 0.06, 1.80, OAK, 12);
     // Steps up from Main Pavilion (FFL 0.00) into Hall 01 / Entry 01 (FFL 0.45)
     [-3.40, 2.60].forEach(sx => {
       mainMesh.addBox(sx, 0.11, -1.05, 2.8, 0.22, 0.40, OAK, 12);
       mainMesh.addBox(sx, 0.30, -0.70, 2.8, 0.22, 0.40, OAK, 12);
     });
-    // South courtyard wall (Z = +1.105): D15, D16, D01 (D01 open portal!)
-    mainMesh.addExtWall('X', 1.105, -1, -7.0, 7.0, 0.45, 3.50, 1, BLACKBUTT, PLASTER, [
+    // North walls of the West & East overlap extensions (closing them from Covered & BBQ terraces)
+    mainMesh.addExtWall('X', -0.68, 1, -8.985, -6.955, 0.45, 3.50, 1, BLACKBUTT, PLASTER, []);
+    mainMesh.addExtWall('X', -0.68, 1, 6.915, 11.66, 0.45, 3.50, 1, BLACKBUTT, PLASTER, []);
+    // South courtyard wall (Z = +1.105): D15, D16, D01 (only across the central courtyard span!)
+    mainMesh.addExtWall('X', 1.105, -1, -6.955, 6.915, 0.45, 3.50, 1, BLACKBUTT, PLASTER, [
       { c: -4.055, w: 3.70, yBot: 0.50, yTop: 3.10 },  // D15
       { c: 0.795, w: 1.86, yBot: 0.50, yTop: 3.10 },   // D16 central opening
       { c: 5.00, w: 1.00, yBot: 0.50, yTop: 3.10 },    // D01 front entry
     ]);
-    // East & West link walls: open framed hallway doorways into BOTH bedroom annexes!
-    // West link (X = -7.00): W04 on north side + ID06 wide doorway straight into Hall 02 / Main Bedroom Annex
-    mainMesh.addExtWall('Z', -7.00, 1, -0.745, 1.105, 0.45, 3.50, 1, BLACKBUTT, PLASTER, [
+    // West outer end wall of overlap (X = -8.985): W04 facing West into Covered Terrace
+    mainMesh.addExtWall('Z', -8.985, 1, -0.68, 1.03, 0.45, 3.50, 1, BLACKBUTT, PLASTER, [
       { c: 0.315, w: 0.70, yBot: 1.10, yTop: 2.90 },   // W04
-      { c: -0.25, w: 1.00, yBot: 0.45, yTop: 2.65 },   // ID06 -> Main Bedroom Annex (West Pavilion / Hall 02)
     ]);
-    // East link (X = +7.00): W01 + ID04 wide doorway straight into Kids Bedroom Annex (East Pavilion / Rumpus)
-    mainMesh.addExtWall('Z', 7.00, -1, -0.745, 1.105, 0.45, 3.50, 1, BLACKBUTT, PLASTER, [
+    // East outer end wall of overlap (X = +11.66): W01 facing East onto D03 steppers
+    mainMesh.addExtWall('Z', 11.66, -1, -0.68, 1.03, 0.45, 3.50, 1, BLACKBUTT, PLASTER, [
       { c: 0.315, w: 0.70, yBot: 1.10, yTop: 2.90 },   // W01
-      { c: -0.25, w: 1.00, yBot: 0.45, yTop: 2.65 },   // ID04 -> Kids Bedroom Annex (East Pavilion / Rumpus)
     ]);
-    // Interior connecting foyer strips with timber door frames (clearly visible in Walk & Dollhouse!)
-    mainMesh.addBox(-7.95, 0.45, 0.35, 2.0, 0.06, 1.80, OAK, 12);
-    mainMesh.addBox(7.95, 0.45, 0.35, 2.0, 0.06, 1.80, OAK, 12);
-    // Crisp timber architraves marking both annex doorways inside Hall 01 / Entry 01
-    [-6.95, 6.95].forEach(dx => {
-      mainMesh.addBox(dx, 2.68, -0.25, 0.22, 0.10, 1.16, TIMBER_POST, 12);
-      mainMesh.addBox(dx, 1.56, -0.78, 0.22, 2.25, 0.09, TIMBER_POST, 12);
-      mainMesh.addBox(dx, 1.56, 0.28, 0.22, 2.25, 0.09, TIMBER_POST, 12);
-    });
+    // Interior doorway frame at Grid 2 (ID06: Hall 01 <-> Main Bedroom Annex overlap foyer)
+    mainMesh.addWall('Z', -6.955, -0.68, 1.03, 0.45, 3.50, 0.14, PLASTER, 14, PLASTER, 14, [
+      { c: 0.15, w: 1.05, yBot: 0.45, yTop: 2.65 },    // ID06 doorway
+    ]);
+    mainMesh.addBox(-6.955, 2.68, 0.15, 0.22, 0.10, 1.20, TIMBER_POST, 12);
+    mainMesh.addBox(-6.955, 1.56, -0.40, 0.22, 2.25, 0.09, TIMBER_POST, 12);
+    mainMesh.addBox(-6.955, 1.56, 0.70, 0.22, 2.25, 0.09, TIMBER_POST, 12);
+    // Interior doorway frame into East overlap (Grid 3: Entry 01 -> Powder / Rumpus overlap hall)
+    mainMesh.addWall('Z', 6.915, -0.68, 1.03, 0.45, 3.50, 0.14, PLASTER, 14, PLASTER, 14, [
+      { c: 0.15, w: 1.40, yBot: 0.45, yTop: 2.75 },    // Wide open portal into East overlap
+    ]);
     mainMesh.addWindow(-4.055, 1.80, 1.10, 3.70, 2.60, 'S', 4, { isDoor: true, kickRail: true, rows: 3 }); // D15
     mainMesh.addOpenFrenchDoorSet(0.795, 1.80, 1.10, 3.70, 2.60, 'S', 0.85);                               // D16 operable courtyard doors
     mainMesh.addWindow(5.00, 1.80, 1.10, 1.00, 2.60, 'S', 1, { isDoor: true, kickRail: true, rows: 3 });   // D01 front entry
-    mainMesh.addWindow(7.00, 2.00, 0.315, 0.70, 1.80, 'E', 1, { rows: 2 });                                // W01 (East hall wall)
-    mainMesh.addWindow(-7.00, 2.00, 0.315, 0.70, 1.80, 'W', 1, { rows: 2 });                               // W04 (West hall wall)
-    roofMesh.addBox(0.0, 3.58, 0.18, 14.4, 0.24, 2.25, ZINCALUME, 2);
-    roofMesh.addBox(0.0, 3.58, 1.32, 14.4, 0.28, 0.04, [0.86, 0.85, 0.82], 14);
+    mainMesh.addWindow(11.66, 2.00, 0.315, 0.70, 1.80, 'E', 1, { rows: 2 });                               // W01 (East overlap end wall)
+    mainMesh.addWindow(-8.985, 2.00, 0.315, 0.70, 1.80, 'W', 1, { rows: 2 });                              // W04 (West overlap end wall)
+    // Flat Klip Lok roof spanning full overlap width (X = -9.15 to +11.82)
+    roofMesh.addBox((-9.15 + 11.82) / 2, 3.58, 0.18, 11.82 - (-9.15), 0.24, 2.25, ZINCALUME, 2);
+    roofMesh.addBox((-9.15 + 11.82) / 2, 3.58, 1.32, 11.82 - (-9.15), 0.28, 0.04, [0.86, 0.85, 0.82], 14);
 
     // --- F. North pergola & Rhone limestone terrace ---
     mainMesh.addBox(0.0, -0.10, -11.9, 16.0, 0.22, 7.8, LIMESTONE, 4);
@@ -1616,7 +1622,7 @@
       { c: -14.055, w: 0.86, yBot: 1.10, yTop: 2.90 }, // W06
       { c: -12.165, w: 1.71, yBot: 0.50, yTop: 2.90 }, // D09
       { c: -10.275, w: 0.86, yBot: 1.10, yTop: 2.90 }, // W05
-      { c: -7.95, w: 1.30, yBot: 0.45, yTop: 2.85 },   // Hall 02 <-> Hall 01 opening
+      { c: -7.97, w: 1.85, yBot: 0.45, yTop: 2.85 },   // Wide open overlap: Hall 01 <-> Hall 02
     ]);
     // South wall (Z = 12.57): D11, D12
     mainMesh.addExtWall('X', 12.57, -1, -15.135, -6.955, wpY0, wpEaveY, 1, BLACKBUTT, PLASTER, [
@@ -1703,7 +1709,8 @@
     // Hollow exterior walls
     // North wall (Z = 1.03): open link to Hall 01 / Entry 01 + D03
     mainMesh.addExtWall('X', 1.03, 1, 6.915, 15.135, wpY0, wpEaveY, 1, BLACKBUTT, PLASTER, [
-      { c: 11.00, w: 1.30, yBot: 0.45, yTop: 2.85 },   // Entry 01 -> Rumpus opening
+      { c: 8.55, w: 0.85, yBot: 0.45, yTop: 2.65 },    // ID05 (Powder door in overlap)
+      { c: 10.90, w: 1.05, yBot: 0.45, yTop: 2.65 },   // ID04 (Rumpus / Kids Annex door in overlap)
       { c: 13.317, w: 1.71, yBot: 0.90, yTop: 3.30 },  // D03 (sill 0.45)
     ]);
     // South wall (Z = 12.57): W16, W17
@@ -2364,7 +2371,7 @@
 
     function floorHeightAt(x, z) {
       if (x >= -6.95 && x <= 6.95 && z >= -8.15 && z <= -0.68) return 0.04;   // Main Pavilion oak floor
-      if (x >= -7.05 && x <= 7.05 && z > -0.68 && z <= 1.12) return 0.45;     // Hall 01 / Entry 01
+      if (x >= -9.0 && x <= 11.7 && z > -0.70 && z <= 1.12) return 0.45;     // Hall 01 / Entry 01 + overlaps
       if (x >= -15.2 && x <= -6.95 && z > 1.0 && z <= 12.6) return 0.45;     // West Pavilion
       if (x >= 6.90 && x <= 15.2 && z > 1.0 && z <= 12.6) return 0.45;        // East Pavilion
       if (x >= -7.5 && x <= -0.5 && z >= 13.8 && z <= 21.2) return 0.90;      // Garage
