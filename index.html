@@ -1118,12 +1118,12 @@
 
       if (panning) {
         const panSpeed = cam.dist * 0.0018;
-        const rightX = Math.cos(cam.yaw), rightZ = -Math.sin(cam.yaw);
-        const fwdX = Math.sin(cam.yaw), fwdZ = Math.cos(cam.yaw);
-        cam.goalTarget[0] -= (rightX * dx - fwdX * dy) * panSpeed;
-        cam.goalTarget[2] -= (rightZ * dx - fwdZ * dy) * panSpeed;
+        const rightX = -Math.cos(cam.yaw), rightZ = -Math.sin(cam.yaw);
+        const fwdX = -Math.sin(cam.yaw), fwdZ = Math.cos(cam.yaw);
+        cam.goalTarget[0] -= (rightX * dx + fwdX * dy) * panSpeed;
+        cam.goalTarget[2] -= (rightZ * dx + fwdZ * dy) * panSpeed;
       } else {
-        cam.goalYaw -= dx * 0.0065;
+        cam.goalYaw += dx * 0.0065;
         cam.goalPitch = Math.max(0.05, Math.min(1.42, cam.goalPitch + dy * 0.0055));
       }
     });
