@@ -117,16 +117,20 @@
     </div>
 
     <!-- Display Options -->
-    <div class="pt-2 border-t border-[var(--border)] flex items-center justify-between gap-2">
-      <label class="flex items-center gap-2 cursor-pointer">
+    <div class="pt-2 border-t border-[var(--border)] flex flex-wrap items-center justify-between gap-2">
+      <label class="flex items-center gap-1.5 cursor-pointer">
         <input id="chkRoof" type="checkbox" checked class="accent-[var(--primary)] cursor-pointer" />
-        <span>Show Roofs</span>
+        <span>Roofs</span>
       </label>
-      <label class="flex items-center gap-2 cursor-pointer">
+      <label class="flex items-center gap-1.5 cursor-pointer">
         <input id="chkTrees" type="checkbox" checked class="accent-[var(--primary)] cursor-pointer" />
         <span>Trees</span>
       </label>
-      <label class="flex items-center gap-2 cursor-pointer">
+      <label class="flex items-center gap-1.5 cursor-pointer">
+        <input id="chkDragon" type="checkbox" checked class="accent-[var(--primary)] cursor-pointer" />
+        <span>Dragon</span>
+      </label>
+      <label class="flex items-center gap-1.5 cursor-pointer">
         <input id="chkCompass" type="checkbox" checked class="accent-[var(--primary)] cursor-pointer" />
         <span>Compass</span>
       </label>
@@ -261,7 +265,7 @@
       void main() {
         vec4 worldPos = uModel * vec4(aPos, 1.0);
         vPos = worldPos.xyz;
-        vNorm = normalize(mat3(uModel) * aNorm);
+        vNorm = normalize((uModel * vec4(aNorm, 0.0)).xyz);
         vCol = aCol;
         vUV = aUV;
         vMat = aMat;
@@ -468,6 +472,7 @@
       aUV: gl.getAttribLocation(prog, 'aUV'),
       aMat: gl.getAttribLocation(prog, 'aMat'),
       uVP: gl.getUniformLocation(prog, 'uVP'),
+      uModel: gl.getUniformLocation(prog, 'uModel'),
       uSunDir: gl.getUniformLocation(prog, 'uSunDir'),
       uSunColor: gl.getUniformLocation(prog, 'uSunColor'),
       uSkyColor: gl.getUniformLocation(prog, 'uSkyColor'),
@@ -1224,6 +1229,7 @@
 
     document.getElementById('chkRoof').addEventListener('change', e => state.showRoof = e.target.checked);
     document.getElementById('chkTrees').addEventListener('change', e => state.showTrees = e.target.checked);
+    document.getElementById('chkDragon').addEventListener('change', e => state.showDragon = e.target.checked);
     document.getElementById('chkCompass').addEventListener('change', e => {
       state.showCompass = e.target.checked;
       compassHud.classList.toggle('hidden', !state.showCompass);
@@ -1235,6 +1241,7 @@
     const projMat = mat4.create();
     const viewMat = mat4.create();
     const vpMat = mat4.create();
+    const identityMat = mat4.create();
 
     function resize() {
       const dpr = Math.min(window.devicePixelRatio || 1, 2);
