@@ -72,6 +72,9 @@
     </div>
 
     <div class="pointer-events-auto flex items-center gap-1.5">
+      <button id="btnWalk" class="panel-glass bg-[var(--card)]/90 hover:bg-[var(--accent)] border border-[var(--border)] rounded-lg px-2.5 py-1.5 text-xs font-medium transition cursor-pointer" title="Toggle eye-level walkthrough inside and outside the house">
+        Walk Inside
+      </button>
       <button id="btnAutoOrbit" class="panel-glass bg-[var(--card)]/90 hover:bg-[var(--accent)] border border-[var(--border)] rounded-lg px-2.5 py-1.5 text-xs font-medium transition cursor-pointer" title="Toggle slow orbital flyover">
         ▶ Flyover
       </button>
@@ -84,7 +87,7 @@
   <!-- Collapsible Controls Drawer -->
   <div id="controlsPanel" class="fixed top-16 right-3 w-72 max-w-[calc(100vw-1.5rem)] panel-glass bg-[var(--card)]/92 border border-[var(--border)] rounded-xl p-3.5 shadow-lg z-20 space-y-3 text-xs">
     <div>
-      <div class="text-[var(--muted-foreground)] font-medium mb-1.5">Camera Views</div>
+      <div class="text-[var(--muted-foreground)] font-medium mb-1.5">Exterior Views</div>
       <div class="grid grid-cols-2 gap-1.5">
         <button data-view="north" class="view-btn px-2 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--primary)] text-[var(--primary-foreground)] font-medium cursor-pointer text-left">North Hero</button>
         <button data-view="aerial" class="view-btn px-2 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--background)] hover:bg-[var(--accent)] cursor-pointer text-left">Aerial Flyover</button>
@@ -94,6 +97,13 @@
         <button data-view="west" class="view-btn px-2 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--background)] hover:bg-[var(--accent)] cursor-pointer text-left">West Terrace</button>
         <button data-view="terrace" class="view-btn px-2 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--background)] hover:bg-[var(--accent)] cursor-pointer text-left">Pergola Terrace</button>
         <button data-view="dam" class="view-btn px-2 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--background)] hover:bg-[var(--accent)] cursor-pointer text-left">From the Dam</button>
+      </div>
+      <div class="text-[var(--muted-foreground)] font-medium mt-2 mb-1.5">Interior &amp; Cutaway</div>
+      <div class="grid grid-cols-2 gap-1.5">
+        <button data-view="lounge" class="view-btn px-2 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--background)] hover:bg-[var(--accent)] cursor-pointer text-left">Lounge / Dining</button>
+        <button data-view="kitchen" class="view-btn px-2 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--background)] hover:bg-[var(--accent)] cursor-pointer text-left">Kitchen</button>
+        <button data-view="bed1" class="view-btn px-2 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--background)] hover:bg-[var(--accent)] cursor-pointer text-left">Bed 01 Suite</button>
+        <button data-view="dollhouse" class="view-btn px-2 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--background)] hover:bg-[var(--accent)] cursor-pointer text-left">Dollhouse Plan</button>
       </div>
     </div>
 
@@ -1081,10 +1091,8 @@
           else addBox(cx + sgn * n, cy + v, cz + u, sn, sv, su, col, mat);
         };
 
-        // Dark recessed doorway interior opening behind the open leaves
-        B(0, 0, 0.015, leafW * 2, h, 0.02, [0.05, 0.04, 0.03], 0);
-        // Subtle warm interior light floor glow strip at threshold
-        B(0, -h / 2 + 0.01, 0.04, leafW * 2, 0.02, 0.10, [0.85, 0.76, 0.58], 14);
+        // Subtle warm interior light floor glow strip at threshold (open doorway — no blocking back plate!)
+        B(0, -h / 2 + 0.01, 0.04, leafW * 2, 0.02, 0.14, [0.85, 0.76, 0.58], 14);
 
         // Fixed Left & Right sidelights
         [-1, 1].forEach(side => {
@@ -1156,6 +1164,51 @@
         });
       }
 
+      function addWall(axis, fixedCoord, span0, span1, y0, y1, thick, extCol, extMat, intCol, intMat, openings = []) {
+        // axis = 'X': wall runs along X at fixed Z = fixedCoord (faces N/S)
+        // axis = 'Z': wall runs along Z at fixed X = fixedCoord (faces E/W)
+        // openings: [{ c, w, yBot, yTop }]
+        const isX = axis === 'X';
+        const sorted = [...openings].sort((a, b) => (a.c - a.w * 0.5) - (b.c - b.w * 0.5));
+        const boxSeg = (s0, s1, yb, yt) => {
+          if (s1 - s0 < 0.01 || yt - yb < 0.01) return;
+          const sc = (s0 + s1) * 0.5, sl = s1 - s0;
+          const yc = (yb + yt) * 0.5, yh = yt - yb;
+          const halfT = thick * 0.5;
+          if (intCol && extCol !== intCol) {
+            // Split thickness into outer half (extCol/extMat) and inner half (intCol/intMat)
+            if (isX) {
+              // fixedCoord is wall center; we use extSide from sign of extCol/intCol via thick option:
+              addBox(sc, yc, fixedCoord, sl, yh, thick, extCol, extMat);
+            } else {
+              addBox(fixedCoord, yc, sc, thick, yh, sl, extCol, extMat);
+            }
+          } else {
+            if (isX) addBox(sc, yc, fixedCoord, sl, yh, thick, extCol, extMat);
+            else addBox(fixedCoord, yc, sc, thick, yh, sl, extCol, extMat);
+          }
+        };
+        let cur = span0;
+        for (const op of sorted) {
+          const o0 = Math.max(span0, op.c - op.w * 0.5);
+          const o1 = Math.min(span1, op.c + op.w * 0.5);
+          if (o0 > cur) boxSeg(cur, o0, y0, y1);
+          if (op.yBot > y0) boxSeg(o0, o1, y0, Math.min(y1, op.yBot));
+          if (op.yTop < y1) boxSeg(o0, o1, Math.max(y0, op.yTop), y1);
+          cur = Math.max(cur, o1);
+        }
+        if (cur < span1) boxSeg(cur, span1, y0, y1);
+      }
+
+      // Two-sided wall wrapper: outer face uses exterior cladding, inner face uses warm plasterboard
+      function addExtWall(axis, outerCoord, inwardSign, span0, span1, y0, y1, extMat, extCol, intCol, openings = []) {
+        const tOut = 0.08, tIn = 0.08;
+        const cOut = outerCoord + inwardSign * (tOut * 0.5);
+        const cIn = outerCoord + inwardSign * (tOut + tIn * 0.5);
+        addWall(axis, cOut, span0, span1, y0, y1, tOut, extCol, extMat, extCol, extMat, openings);
+        addWall(axis, cIn, span0, span1, y0, y1, tIn, intCol, 14, intCol, 14, openings);
+      }
+
       function buildBuffer() {
         const data = new Float32Array(verts);
         const buf = gl.createBuffer();
@@ -1164,7 +1217,7 @@
         return { buffer: buf, count: verts.length / 12 };
       }
 
-      return { pushTri, pushTriN, addQuad, addOBox, addBox, addBoxRotY, addBeam, addCylinder, addBlob, addGableRoofEW, addGableRoofNS, addWindow, addOpenFrenchDoorSet, buildBuffer };
+      return { pushTri, pushTriN, addQuad, addOBox, addBox, addBoxRotY, addBeam, addCylinder, addBlob, addGableRoofEW, addGableRoofNS, addWindow, addOpenFrenchDoorSet, addWall, addExtWall, buildBuffer };
     }
 
     // -----------------------------------------------------------------------
@@ -1299,11 +1352,48 @@
     mainMesh.addBox(2.5, 1.05, 22.4, 24.0, 0.65, 0.55, SANDSTONE, 9);
     mainMesh.addBox(-11.2, 0.16, 0.8, 7.6, 0.62, 0.42, SANDSTONE, 9);
 
-    // --- D. Main Pavilion (Lounge, Dining, Kitchen) ---
+    // --- D. Main Pavilion (Lounge, Dining, Kitchen — hollow interior shell, FFL Y = 0.00) ---
+    const PLASTER = [0.92, 0.90, 0.86];
+    const OAK = [0.68, 0.52, 0.34];
+    const TILE = [0.80, 0.78, 0.74];
+    const STONE_TOP = [0.88, 0.86, 0.82];
+    const LINEN = [0.86, 0.83, 0.77];
+    const CHARCOAL = [0.22, 0.22, 0.24];
+    const RUG = [0.76, 0.71, 0.63];
+
     const mainZ = -4.40, mainDepth = 7.45, mainWallH = 3.25;
     mainMesh.addBox(0.0, -0.10, mainZ, 23.0, 0.28, 8.0, LIMESTONE, 4);
-    mainMesh.addBox(0.0, mainWallH / 2, mainZ, 13.87, mainWallH, mainDepth, BLACKBUTT, 1);
-    mainMesh.addBox(0.0, 0.22, -8.18, 13.95, 0.45, 0.18, BRICK, 3);
+    // Warm engineered oak floor inside Main Pavilion (top Y = 0.065, cleanly above exterior limestone plinth top Y = 0.04)
+    mainMesh.addBox(0.0, 0.045, mainZ, 13.70, 0.04, 7.28, OAK, 12);
+    // Reclaimed limewash brick base plinth along North facade (skipping D06 doorway opening!)
+    mainMesh.addBox(-2.90, 0.22, -8.18, 8.10, 0.45, 0.14, BRICK, 3);
+    mainMesh.addBox(5.05, 0.22, -8.18, 3.80, 0.45, 0.14, BRICK, 3);
+
+    // Hollow exterior walls (Blackbutt outside, warm plasterboard inside)
+    // North wall (Z = -8.125): W03, D06 (operable open double doors!), W02
+    mainMesh.addExtWall('X', -8.125, 1, -6.935, 6.935, 0.0, mainWallH, 1, BLACKBUTT, PLASTER, [
+      { c: -3.905, w: 3.68, yBot: 0.60, yTop: 2.70 },  // W03
+      { c: 1.245, w: 1.86, yBot: 0.00, yTop: 2.68 },   // D06 central walk-through opening
+      { c: 5.125, w: 3.26, yBot: 0.90, yTop: 2.70 },   // W02
+    ]);
+    // South wall (Z = -0.675): wide open portals connecting Lounge & Kitchen down to Hall 01 / Entry 01
+    mainMesh.addExtWall('X', -0.675, -1, -6.935, 6.935, 0.0, mainWallH, 1, BLACKBUTT, PLASTER, [
+      { c: -3.40, w: 3.20, yBot: 0.00, yTop: 2.85 },   // Lounge -> Hall 01 steps
+      { c: 2.60, w: 3.60, yBot: 0.00, yTop: 2.85 },    // Kitchen/Dining -> Entry 01 steps
+    ]);
+    // West wall (X = -6.935): D07, D08 flanking West chimney
+    mainMesh.addExtWall('Z', -6.935, 1, -8.125, -0.675, 0.0, mainWallH, 1, BLACKBUTT, PLASTER, [
+      { c: -6.315, w: 1.47, yBot: 0.00, yTop: 2.70 },  // D07
+      { c: -2.215, w: 1.47, yBot: 0.00, yTop: 2.70 },  // D08
+    ]);
+    // East wall (X = +6.935): D05, D04 flanking East chimney
+    mainMesh.addExtWall('Z', 6.935, -1, -8.125, -0.675, 0.0, mainWallH, 1, BLACKBUTT, PLASTER, [
+      { c: -6.68, w: 1.00, yBot: 0.00, yTop: 2.70 },   // D05
+      { c: -2.12, w: 1.00, yBot: 0.00, yTop: 2.70 },   // D04
+    ]);
+    // Ceiling slab placed in roofMesh so unchecking "Roofs" creates a dollhouse top-down view!
+    roofMesh.addBox(0.0, mainWallH - 0.03, mainZ, 13.70, 0.06, 7.28, PLASTER, 14);
+
     // North facade (CD131 / CD401-402, Grid 2 = -6.955 -> Grid 3 = +6.915, FFL Y = 0.00)
     mainMesh.addWindow(-3.905, 1.65, -8.13, 3.68, 2.10, 'N', 4, { rows: 2 });                        // W03 (sill 0.60, head 2.70)
     mainMesh.addOpenFrenchDoorSet(1.245, 1.35, -8.13, 3.68, 2.70, 'N', 1.05);                        // D06 (operable French double doors + sidelights)
@@ -1352,10 +1442,28 @@
     // Main Pavilion roof (31 deg, ridge RL 34.734 -> Y 5.534)
     roofMesh.addGableRoofEW(0.0, mainZ, 22.8, mainDepth, mainWallH, 5.534, 0.45, 0.45, ZINCALUME, BLACKBUTT);
 
-    // --- E. Flat-roof link hall (FFL 29.650 -> Y = 0.45) ---
-    mainMesh.addBox(0.0, 1.95, 0.18, 14.0, 3.10, 1.85, BLACKBUTT, 1);
+    // --- E. Flat-roof link hall (HALL 01 / ENTRY 01 — hollow shell, FFL 29.650 -> Y = 0.45) ---
+    mainMesh.addBox(0.0, 0.45, 0.18, 13.85, 0.06, 1.85, OAK, 12);
+    // Steps up from Main Pavilion (FFL 0.00) into Hall 01 / Entry 01 (FFL 0.45)
+    [-3.40, 2.60].forEach(sx => {
+      mainMesh.addBox(sx, 0.11, -1.05, 2.8, 0.22, 0.40, OAK, 12);
+      mainMesh.addBox(sx, 0.30, -0.70, 2.8, 0.22, 0.40, OAK, 12);
+    });
+    // South courtyard wall (Z = +1.105): D15, D16, D01 (D01 open portal!)
+    mainMesh.addExtWall('X', 1.105, -1, -7.0, 7.0, 0.45, 3.50, 1, BLACKBUTT, PLASTER, [
+      { c: -4.055, w: 3.70, yBot: 0.50, yTop: 3.10 },  // D15
+      { c: 0.795, w: 1.86, yBot: 0.50, yTop: 3.10 },   // D16 central opening
+      { c: 5.00, w: 1.00, yBot: 0.50, yTop: 3.10 },    // D01 front entry
+    ]);
+    // East & West link walls (W01, W04)
+    mainMesh.addExtWall('Z', 7.00, -1, -0.745, 1.105, 0.45, 3.50, 1, BLACKBUTT, PLASTER, [
+      { c: 0.315, w: 0.70, yBot: 1.10, yTop: 2.90 },   // W01
+    ]);
+    mainMesh.addExtWall('Z', -7.00, 1, -0.745, 1.105, 0.45, 3.50, 1, BLACKBUTT, PLASTER, [
+      { c: 0.315, w: 0.70, yBot: 1.10, yTop: 2.90 },   // W04
+    ]);
     mainMesh.addWindow(-4.055, 1.80, 1.10, 3.70, 2.60, 'S', 4, { isDoor: true, kickRail: true, rows: 3 }); // D15
-    mainMesh.addWindow(0.795, 1.80, 1.10, 3.70, 2.60, 'S', 4, { isDoor: true, kickRail: true, rows: 3 });  // D16
+    mainMesh.addOpenFrenchDoorSet(0.795, 1.80, 1.10, 3.70, 2.60, 'S', 0.85);                               // D16 operable courtyard doors
     mainMesh.addWindow(5.00, 1.80, 1.10, 1.00, 2.60, 'S', 1, { isDoor: true, kickRail: true, rows: 3 });   // D01 front entry
     mainMesh.addWindow(7.00, 2.00, 0.315, 0.70, 1.80, 'E', 1, { rows: 2 });                                // W01 (East hall wall)
     mainMesh.addWindow(-7.00, 2.00, 0.315, 0.70, 1.80, 'W', 1, { rows: 2 });                               // W04 (West hall wall)
@@ -1406,7 +1514,7 @@
       mainMesh.addBox(x + (x < -3.6 ? -0.35 : 0.35), 0.75, -12.3, 0.14, 0.4, 0.8, [0.84, 0.82, 0.76], 14);
     });
 
-    // --- G. West Pavilion (Bed 01, WIR, Ens 01, Laundry/Mud — FFL 29.650 -> Y = 0.45) ---
+    // --- G. West Pavilion (Bed 01, WIR, Ens 01, Laundry/Mud — hollow interior shell, FFL 29.650 -> Y = 0.45) ---
     // X = -15.135 (Grid 1) to -6.955 (Grid 2), Z = +1.03 (Grid B) to +12.57 (Grid C)
     // Western facade steps in to X = -13.55 at Ensuite 01 (Z = 6.78 to 9.81, 3.03m planting alcove per CD131)
     const wpX = -11.045, wpZ = 6.80, wpW = 8.18, wpL = 11.54, wpY0 = 0.45, wpEaveY = 3.55;
@@ -1416,12 +1524,51 @@
     mainMesh.addBox(wpX, wpY0 - 0.15, (1.03 + 6.78) / 2, wpW + 0.3, 0.55, (6.78 - 1.03) + 0.3, BRICK, 3);
     mainMesh.addBox(wpX, wpY0 - 0.15, (9.81 + 12.57) / 2, wpW + 0.3, 0.55, (12.57 - 9.81) + 0.3, BRICK, 3);
     mainMesh.addBox((ensX - 0.15 + -6.955 + 0.15) / 2, wpY0 - 0.15, (6.78 + 9.81) / 2, (-6.955 - ensX) + 0.3, 0.55, 9.81 - 6.78, BRICK, 3);
-    // North wing (Bed 01 + WIR + Hall 02: Z = 1.03 to 6.78)
-    mainMesh.addBox(wpX, wpYC, (1.03 + 6.78) / 2, wpW, wpH, 6.78 - 1.03, BLACKBUTT, 1);
-    // South wing (Laundry/Mud + Entry 02: Z = 9.81 to 12.57)
-    mainMesh.addBox(wpX, wpYC, (9.81 + 12.57) / 2, wpW, wpH, 12.57 - 9.81, BLACKBUTT, 1);
-    // Recessed middle wing (Ensuite 01: Z = 6.78 to 9.81, X = -13.55 to -6.955)
-    mainMesh.addBox((ensX + -6.955) / 2, wpYC, (6.78 + 9.81) / 2, -6.955 - ensX, wpH, 9.81 - 6.78, BLACKBUTT, 1);
+    // Interior floors (Oak in Bed 01 / WIR / Hall 02 / Entry 02; Tile in Ensuite 01 & Laundry)
+    mainMesh.addBox(-11.045, wpY0, (1.03 + 6.78) / 2, 8.0, 0.04, 5.65, OAK, 12);
+    mainMesh.addBox((-13.55 + -8.95) / 2, wpY0, (6.78 + 9.81) / 2, 4.55, 0.04, 2.95, TILE, 4);
+    mainMesh.addBox((-8.95 + -6.955) / 2, wpY0, (6.78 + 12.57) / 2, 1.95, 0.04, 5.70, OAK, 12);
+    mainMesh.addBox((-15.135 + -8.95) / 2, wpY0, (9.81 + 12.57) / 2, 6.10, 0.04, 2.70, TILE, 4);
+    // Hollow exterior walls (Blackbutt outside, warm plasterboard inside)
+    // North wall (Z = 1.03): W06, D09, W05, plus Hall 02 open link to Hall 01
+    mainMesh.addExtWall('X', 1.03, 1, -15.135, -6.955, wpY0, wpEaveY, 1, BLACKBUTT, PLASTER, [
+      { c: -14.055, w: 0.86, yBot: 1.10, yTop: 2.90 }, // W06
+      { c: -12.165, w: 1.71, yBot: 0.50, yTop: 2.90 }, // D09
+      { c: -10.275, w: 0.86, yBot: 1.10, yTop: 2.90 }, // W05
+      { c: -7.95, w: 1.30, yBot: 0.45, yTop: 2.85 },   // Hall 02 <-> Hall 01 opening
+    ]);
+    // South wall (Z = 12.57): D11, D12
+    mainMesh.addExtWall('X', 12.57, -1, -15.135, -6.955, wpY0, wpEaveY, 1, BLACKBUTT, PLASTER, [
+      { c: -12.035, w: 1.55, yBot: 0.50, yTop: 2.90 }, // D11
+      { c: -7.845, w: 0.92, yBot: 0.50, yTop: 2.90 },  // D12
+    ]);
+    // East courtyard wall (X = -6.955): W13, D14, D13, W12
+    mainMesh.addExtWall('Z', -6.955, -1, 1.03, 12.57, wpY0, wpEaveY, 1, BLACKBUTT, PLASTER, [
+      { c: 2.675, w: 0.86, yBot: 0.50, yTop: 3.10 },   // W13
+      { c: 4.258, w: 1.935, yBot: 0.50, yTop: 3.10 },  // D14
+      { c: 7.248, w: 1.935, yBot: 0.50, yTop: 3.10 },  // D13
+      { c: 8.92, w: 0.86, yBot: 0.50, yTop: 3.10 },    // W12
+    ]);
+    // West stepped facade
+    mainMesh.addExtWall('Z', -15.135, 1, 1.03, 6.78, wpY0, wpEaveY, 1, BLACKBUTT, PLASTER, [
+      { c: 2.11, w: 0.86, yBot: 1.10, yTop: 2.90 },    // W07
+      { c: 3.905, w: 1.71, yBot: 0.50, yTop: 2.90 },   // D10
+      { c: 5.70, w: 0.86, yBot: 1.10, yTop: 2.90 },    // W08
+    ]);
+    mainMesh.addExtWall('X', 6.78, -1, -15.135, ensX, wpY0, wpEaveY, 1, BLACKBUTT, PLASTER, []);
+    mainMesh.addExtWall('Z', ensX, 1, 6.78, 9.81, wpY0, wpEaveY, 1, BLACKBUTT, PLASTER, [
+      { c: 7.64, w: 1.20, yBot: 1.10, yTop: 2.90 },    // W09
+      { c: 9.25, w: 0.86, yBot: 1.10, yTop: 2.90 },    // W10
+    ]);
+    mainMesh.addExtWall('X', 9.81, 1, -15.135, ensX, wpY0, wpEaveY, 1, BLACKBUTT, PLASTER, []);
+    mainMesh.addExtWall('Z', -15.135, 1, 9.81, 12.57, wpY0, wpEaveY, 1, BLACKBUTT, PLASTER, [
+      { c: 11.19, w: 0.86, yBot: 1.10, yTop: 2.90 },   // W11
+    ]);
+    // Ceiling slabs (hidden when Roofs unchecked -> dollhouse cutaway!)
+    roofMesh.addBox(wpX, wpEaveY - 0.03, (1.03 + 6.78) / 2, wpW - 0.16, 0.06, 5.65, PLASTER, 14);
+    roofMesh.addBox(wpX, wpEaveY - 0.03, (9.81 + 12.57) / 2, wpW - 0.16, 0.06, 2.66, PLASTER, 14);
+    roofMesh.addBox((ensX + -6.955) / 2, wpEaveY - 0.03, (6.78 + 9.81) / 2, (-6.955 - ensX) - 0.16, 0.06, 2.95, PLASTER, 14);
+
     // West Pavilion limestone wrap hardscaping (per CD131 & LC-02, wrapping inside the Ensuite alcove)
     mainMesh.addBox(-15.75, 0.34, 6.80, 1.35, 0.18, 12.80, LIMESTONE, 4);        // West strip outside Grid 1
     mainMesh.addBox((-15.15 + ensX) / 2, 0.34, (6.78 + 9.81) / 2, ensX - (-15.15), 0.18, 9.81 - 6.78, LIMESTONE, 4); // Alcove floor
@@ -1462,18 +1609,50 @@
       roofMesh.addBeam([sxTop, syTop - 0.03, 2.4], [sxTop, syTop - 0.03, 11.1], 0.04, 0.05, [0.62, 0.64, 0.66], 15);
     }
 
-    // --- H. East Pavilion (Powder, Bath, Rumpus, Bed 02/03 — FFL 29.650 -> Y = 0.45) ---
+    // --- H. East Pavilion (Powder, Bath, Rumpus, Bed 02/03 — hollow interior shell, FFL 29.650 -> Y = 0.45) ---
     // X = +6.915 (Grid 3) to +15.135 (Grid 4), Z = +1.03 (Grid B) to +12.57 (Grid C)
     // Recessed planting light-well niche on West courtyard side (Z = 5.60 to 7.50, X = 6.915 to 9.65)
     const epX = 11.025, epZ = 6.80, epW = 8.22, epL = 11.54;
     const epH = wpEaveY - wpY0, epYC = (wpY0 + wpEaveY) / 2;
     mainMesh.addBox(epX, wpY0 - 0.15, epZ, epW + 0.3, 0.55, epL + 0.3, BRICK, 3);
-    // North wing (Powder / Main Bath / Rumpus North: Z = 1.03 to 5.60)
-    mainMesh.addBox(epX, epYC, (1.03 + 5.60) / 2, epW, epH, 5.60 - 1.03, BLACKBUTT, 1);
-    // South wing (Bed 03 / Bed 02: Z = 7.50 to 12.57)
-    mainMesh.addBox(epX, epYC, (7.50 + 12.57) / 2, epW, epH, 12.57 - 7.50, BLACKBUTT, 1);
-    // East back section behind courtyard niche (Z = 5.60 to 7.50, X = 9.65 to 15.135)
-    mainMesh.addBox((9.65 + 15.135) / 2, epYC, (5.60 + 7.50) / 2, 15.135 - 9.65, epH, 7.50 - 5.60, BLACKBUTT, 1);
+    // Interior floors (Tile in Powder & Main Bath; Oak in Rumpus, Bed 02, Bed 03)
+    mainMesh.addBox((6.915 + 10.18) / 2, wpY0, (1.03 + 5.60) / 2, 3.20, 0.04, 4.50, TILE, 4);
+    mainMesh.addBox((10.18 + 15.135) / 2, wpY0, (1.03 + 12.57) / 2, 4.88, 0.04, 11.45, OAK, 12);
+    mainMesh.addBox((6.915 + 10.18) / 2, wpY0, (7.50 + 12.57) / 2, 3.20, 0.04, 4.98, OAK, 12);
+    // Hollow exterior walls
+    // North wall (Z = 1.03): open link to Hall 01 / Entry 01 + D03
+    mainMesh.addExtWall('X', 1.03, 1, 6.915, 15.135, wpY0, wpEaveY, 1, BLACKBUTT, PLASTER, [
+      { c: 11.00, w: 1.30, yBot: 0.45, yTop: 2.85 },   // Entry 01 -> Rumpus opening
+      { c: 13.317, w: 1.71, yBot: 0.90, yTop: 3.30 },  // D03 (sill 0.45)
+    ]);
+    // South wall (Z = 12.57): W16, W17
+    mainMesh.addExtWall('X', 12.57, -1, 6.915, 15.135, wpY0, wpEaveY, 1, BLACKBUTT, PLASTER, [
+      { c: 9.295, w: 1.70, yBot: 1.10, yTop: 2.90 },   // W16
+      { c: 12.755, w: 1.70, yBot: 1.10, yTop: 2.90 },  // W17
+    ]);
+    // East wall (X = 15.135): W21, D02, W20, W19, W18
+    mainMesh.addExtWall('Z', 15.135, -1, 1.03, 12.57, wpY0, wpEaveY, 1, BLACKBUTT, PLASTER, [
+      { c: 2.17, w: 0.86, yBot: 1.10, yTop: 2.90 },    // W21
+      { c: 3.70, w: 1.71, yBot: 0.90, yTop: 3.30 },    // D02 (sill 0.45)
+      { c: 5.23, w: 0.86, yBot: 1.10, yTop: 2.90 },    // W20
+      { c: 7.23, w: 0.86, yBot: 1.10, yTop: 2.90 },    // W19
+      { c: 8.91, w: 0.86, yBot: 1.10, yTop: 2.90 },    // W18
+    ]);
+    // West stepped courtyard wall + planting light-well niche
+    mainMesh.addExtWall('Z', 6.915, 1, 1.03, 5.60, wpY0, wpEaveY, 1, BLACKBUTT, PLASTER, []);
+    mainMesh.addExtWall('X', 5.60, -1, 6.915, 9.65, wpY0, wpEaveY, 1, BLACKBUTT, PLASTER, [
+      { c: 8.42, w: 1.20, yBot: 1.10, yTop: 2.90 },    // W14
+    ]);
+    mainMesh.addExtWall('Z', 9.65, 1, 5.60, 7.50, wpY0, wpEaveY, 1, BLACKBUTT, PLASTER, [
+      { c: 6.55, w: 1.20, yBot: 1.40, yTop: 2.90 },    // W15
+    ]);
+    mainMesh.addExtWall('X', 7.50, 1, 6.915, 9.65, wpY0, wpEaveY, 1, BLACKBUTT, PLASTER, []);
+    mainMesh.addExtWall('Z', 6.915, 1, 7.50, 12.57, wpY0, wpEaveY, 1, BLACKBUTT, PLASTER, []);
+    // Ceiling slabs (hidden when Roofs unchecked -> dollhouse cutaway!)
+    roofMesh.addBox(epX, wpEaveY - 0.03, (1.03 + 5.60) / 2, epW - 0.16, 0.06, 4.48, PLASTER, 14);
+    roofMesh.addBox(epX, wpEaveY - 0.03, (7.50 + 12.57) / 2, epW - 0.16, 0.06, 4.98, PLASTER, 14);
+    roofMesh.addBox((9.65 + 15.135) / 2, wpEaveY - 0.03, (5.60 + 7.50) / 2, (15.135 - 9.65) - 0.16, 0.06, 1.85, PLASTER, 14);
+
     // Courtyard niche floor planter soil
     mainMesh.addBox((6.915 + 9.65) / 2, wpY0 + 0.06, (5.60 + 7.50) / 2, 9.65 - 6.915, 0.12, 7.50 - 5.60, [0.27, 0.20, 0.14], 14);
     // Hardscaping running from East Pavilion North doors (D03 / W01) down to the BBQ terrace & outdoor kitchen (CD131 / LC-02)
@@ -1516,10 +1695,21 @@
       mainMesh.addBox(6.15, 3.36, az, 1.5, 0.06, 0.04, TIMBER_POST, 12);
     }
 
-    // --- J. Garage (FFL 30.100 -> Y = 0.90) ---
+    // --- J. Garage (hollow shell, FFL 30.100 -> Y = 0.90) ---
     const gX = -4.0, gZ = 17.5, gW = 7.0, gL = 7.4, gY0 = 0.90, gEaveY = 3.75;
     mainMesh.addBox(gX, gY0 - 0.10, gZ, gW + 0.2, 0.35, gL + 0.2, [0.58, 0.58, 0.56], 14);
-    mainMesh.addBox(gX, (gY0 + gEaveY) / 2, gZ, gW, gEaveY - gY0, gL, BLACKBUTT, 1);
+    mainMesh.addExtWall('X', 13.8, 1, -7.5, -0.5, gY0, gEaveY, 1, BLACKBUTT, PLASTER, []);
+    mainMesh.addExtWall('X', 21.2, -1, -7.5, -0.5, gY0, gEaveY, 1, BLACKBUTT, PLASTER, []);
+    mainMesh.addExtWall('Z', -0.5, -1, 13.8, 21.2, gY0, gEaveY, 1, BLACKBUTT, PLASTER, [
+      { c: 15.75, w: 2.70, yBot: 0.90, yTop: 3.30 },  // D19
+      { c: 19.25, w: 2.70, yBot: 0.90, yTop: 3.30 },  // D18
+    ]);
+    mainMesh.addExtWall('Z', -7.5, 1, 13.8, 21.2, gY0, gEaveY, 1, BLACKBUTT, PLASTER, [
+      { c: 15.063, w: 0.92, yBot: 0.90, yTop: 3.135 }, // D17
+    ]);
+    roofMesh.addBox(gX, gEaveY - 0.03, gZ, gW - 0.16, 0.06, gL - 0.16, PLASTER, 14);
+    // Garage workbench along West wall
+    mainMesh.addBox(-6.95, gY0 + 0.45, 18.6, 0.65, 0.90, 3.2, OAK, 12);
     // D19 (North) & D18 (South) East-facing garage doors (2.70w x 2.40h)
     mainMesh.addBox(gX + gW / 2 + 0.05, 2.10, 15.75, 0.08, 2.40, 2.70, [0.46, 0.30, 0.17], 1);
     mainMesh.addBox(gX + gW / 2 + 0.05, 2.10, 19.25, 0.08, 2.40, 2.70, [0.46, 0.30, 0.17], 1);
@@ -1531,6 +1721,152 @@
     // D17 West-facing garage entry door (0.92w x 2.235h, 803mm from North corner)
     mainMesh.addWindow(gX - gW / 2, 2.018, 15.063, 0.92, 2.235, 'W', 1, { isDoor: true, rows: 3 });
     roofMesh.addGableRoofNS(gX, gZ, gW, gL, gEaveY, 5.749, 0.40, 0.45, ZINCALUME, BLACKBUTT);
+
+    // --- J2. Complete Interior Fitout (CD131: Partitions, Kitchen, Baths, Bedrooms, Lounge, Dining, Rumpus, Laundry) ---
+    const addBed = (cx, cz, floorY, w, l, facing) => {
+      // facing: 'N' (headboard on South), 'S' (headboard on North), 'E' (headboard on West), 'W' (headboard on East)
+      const isNS = facing === 'N' || facing === 'S';
+      const sx = isNS ? w : l, sz = isNS ? l : w;
+      mainMesh.addBox(cx, floorY + 0.02, cz, sx + 1.2, 0.03, sz + 1.0, RUG, 14); // Rug
+      mainMesh.addBox(cx, floorY + 0.20, cz, sx, 0.34, sz, OAK, 12);            // Timber base
+      mainMesh.addBox(cx, floorY + 0.46, cz, sx - 0.06, 0.24, sz - 0.06, LINEN, 14); // Mattress
+      const hOff = l * 0.48;
+      if (facing === 'S') {
+        mainMesh.addBox(cx, floorY + 0.72, cz - hOff, w + 0.06, 1.10, 0.12, [0.58, 0.48, 0.38], 14); // Headboard
+        mainMesh.addBox(cx - 0.42, floorY + 0.64, cz - hOff + 0.28, 0.65, 0.16, 0.38, [0.95, 0.94, 0.91], 14);
+        mainMesh.addBox(cx + 0.42, floorY + 0.64, cz - hOff + 0.28, 0.65, 0.16, 0.38, [0.95, 0.94, 0.91], 14);
+        mainMesh.addBox(cx - w * 0.5 - 0.34, floorY + 0.26, cz - hOff + 0.20, 0.48, 0.48, 0.45, OAK, 12);
+        mainMesh.addBox(cx + w * 0.5 + 0.34, floorY + 0.26, cz - hOff + 0.20, 0.48, 0.48, 0.45, OAK, 12);
+      } else if (facing === 'N') {
+        mainMesh.addBox(cx, floorY + 0.72, cz + hOff, w + 0.06, 1.10, 0.12, [0.58, 0.48, 0.38], 14);
+        mainMesh.addBox(cx - 0.42, floorY + 0.64, cz + hOff - 0.28, 0.65, 0.16, 0.38, [0.95, 0.94, 0.91], 14);
+        mainMesh.addBox(cx + 0.42, floorY + 0.64, cz + hOff - 0.28, 0.65, 0.16, 0.38, [0.95, 0.94, 0.91], 14);
+        mainMesh.addBox(cx - w * 0.5 - 0.34, floorY + 0.26, cz + hOff - 0.20, 0.48, 0.48, 0.45, OAK, 12);
+        mainMesh.addBox(cx + w * 0.5 + 0.34, floorY + 0.26, cz + hOff - 0.20, 0.48, 0.48, 0.45, OAK, 12);
+      } else if (facing === 'W') {
+        mainMesh.addBox(cx + hOff, floorY + 0.72, cz, 0.12, 1.10, w + 0.06, [0.58, 0.48, 0.38], 14);
+        mainMesh.addBox(cx + hOff - 0.28, floorY + 0.64, cz - 0.42, 0.38, 0.16, 0.65, [0.95, 0.94, 0.91], 14);
+        mainMesh.addBox(cx + hOff - 0.28, floorY + 0.64, cz + 0.42, 0.38, 0.16, 0.65, [0.95, 0.94, 0.91], 14);
+        mainMesh.addBox(cx + hOff - 0.20, floorY + 0.26, cz - w * 0.5 - 0.34, 0.45, 0.48, 0.48, OAK, 12);
+        mainMesh.addBox(cx + hOff - 0.20, floorY + 0.26, cz + w * 0.5 + 0.34, 0.45, 0.48, 0.48, OAK, 12);
+      } else {
+        mainMesh.addBox(cx - hOff, floorY + 0.72, cz, 0.12, 1.10, w + 0.06, [0.58, 0.48, 0.38], 14);
+        mainMesh.addBox(cx - hOff + 0.28, floorY + 0.64, cz - 0.42, 0.38, 0.16, 0.65, [0.95, 0.94, 0.91], 14);
+        mainMesh.addBox(cx - hOff + 0.28, floorY + 0.64, cz + 0.42, 0.38, 0.16, 0.65, [0.95, 0.94, 0.91], 14);
+      }
+    };
+
+    const addBath = (cx, cz, floorY, alongZ) => {
+      const sx = alongZ ? 0.80 : 1.72, sz = alongZ ? 1.72 : 0.80;
+      mainMesh.addBox(cx, floorY + 0.30, cz, sx, 0.56, sz, [0.95, 0.94, 0.91], 14); // Outer tub shell
+      mainMesh.addBox(cx, floorY + 0.59, cz, sx - 0.14, 0.04, sz - 0.14, [0.76, 0.82, 0.84], 5); // Water sheen
+    };
+
+    // 1. Main Pavilion Interior (Lounge, Dining, Kitchen — FFL Y = 0.00)
+    // Internal West fireplace firebox facing East into Lounge
+    mainMesh.addBox(-6.12, 0.42, -4.40, 0.35, 0.78, 1.15, [0.10, 0.08, 0.07], 0);
+    mainMesh.addBox(-6.05, 0.18, -4.40, 0.22, 0.16, 0.75, [1.0, 0.58, 0.18], 18); // Hearth ember glow
+    // Lounge seating & rug
+    mainMesh.addBox(-3.95, 0.03, -4.40, 3.8, 0.03, 3.2, RUG, 14);
+    mainMesh.addBox(-3.10, 0.24, -4.40, 0.95, 0.40, 2.75, LINEN, 14);  // Main sofa facing fireplace
+    mainMesh.addBox(-2.72, 0.56, -4.40, 0.22, 0.42, 2.75, LINEN, 14);  // Sofa back
+    mainMesh.addBox(-3.95, 0.24, -3.10, 1.85, 0.40, 0.85, LINEN, 14);  // Return lounge
+    mainMesh.addBox(-3.95, 0.56, -2.74, 1.85, 0.42, 0.20, LINEN, 14);
+    mainMesh.addBox(-4.20, 0.22, -4.45, 0.85, 0.36, 1.35, OAK, 12);    // Coffee table
+    mainMesh.addBox(-4.55, 0.24, -6.10, 0.82, 0.42, 0.82, [0.58, 0.44, 0.30], 14); // Armchair
+    // Central Dining Table (centered right inside D06 open French double doors!)
+    mainMesh.addBox(0.95, 0.74, -4.40, 1.15, 0.07, 3.10, OAK, 12);
+    mainMesh.addBox(0.95, 0.37, -3.10, 0.80, 0.72, 0.10, OAK, 12);
+    mainMesh.addBox(0.95, 0.37, -5.70, 0.80, 0.72, 0.10, OAK, 12);
+    [-5.35, -4.72, -4.08, -3.45].forEach(cz => {
+      mainMesh.addBox(0.18, 0.44, cz, 0.44, 0.05, 0.44, CHARCOAL, 0);
+      mainMesh.addBox(1.72, 0.44, cz, 0.44, 0.05, 0.44, CHARCOAL, 0);
+      mainMesh.addBox(-0.02, 0.68, cz, 0.05, 0.46, 0.44, CHARCOAL, 0);
+      mainMesh.addBox(1.92, 0.68, cz, 0.05, 0.46, 0.44, CHARCOAL, 0);
+    });
+    // Linear pendant light over dining table
+    mainMesh.addBox(0.95, 2.22, -4.40, 0.12, 0.08, 1.90, [1.0, 0.86, 0.62], 18);
+    // Kitchen (East zone, X = 2.6 to 6.85)
+    mainMesh.addBox(3.75, 0.46, -4.40, 1.12, 0.90, 3.45, OAK, 12);        // N-S Island base
+    mainMesh.addBox(3.75, 0.93, -4.40, 1.22, 0.06, 3.55, STONE_TOP, 4);   // Stone island benchtop
+    [-5.55, -4.78, -4.02, -3.25].forEach(sz => {
+      mainMesh.addCylinder([2.95, 0.02, sz], [2.95, 0.68, sz], 0.03, 0.03, 6, CHARCOAL, 15);
+      mainMesh.addCylinder([2.95, 0.68, sz], [2.95, 0.74, sz], 0.19, 0.19, 10, OAK, 12, { cap: true });
+    });
+    // Two island pendant lights
+    [-5.25, -3.55].forEach(pz => mainMesh.addCylinder([3.75, 2.15, pz], [3.75, 2.38, pz], 0.18, 0.10, 10, [1.0, 0.86, 0.62], 18, { cap: true }));
+    // North Kitchen sink bench under W02
+    mainMesh.addBox(5.125, 0.46, -7.70, 3.40, 0.90, 0.68, OAK, 12);
+    mainMesh.addBox(5.125, 0.93, -7.70, 3.45, 0.06, 0.72, STONE_TOP, 4);
+    mainMesh.addBox(5.125, 0.96, -7.72, 0.78, 0.04, 0.44, [0.42, 0.45, 0.48], 15); // Sink
+    // East Kitchen back cabinetry flanking chimney
+    mainMesh.addBox(6.48, 0.95, -2.15, 0.68, 1.90, 1.40, OAK, 12); // Fridge / pantry
+    mainMesh.addBox(6.48, 1.15, -6.55, 0.68, 2.30, 1.35, OAK, 12);
+    // Entry 01 console inside D01
+    mainMesh.addBox(5.00, 0.82, -0.35, 1.40, 0.78, 0.40, OAK, 12);
+
+    // 2. West Pavilion Interior Partitions & Furniture (FFL = 0.45)
+    // Divider wall between Bed 01 + WIR & Hall 02 (X = -8.95, Z = 1.03 to 12.57)
+    mainMesh.addWall('Z', -8.95, 1.03, 12.57, wpY0, wpEaveY, 0.12, PLASTER, 14, PLASTER, 14, [
+      { c: 2.00, w: 1.00, yBot: 0.45, yTop: 2.65 },  // ID07 (WIR / Bed 01)
+      { c: 7.95, w: 0.90, yBot: 0.45, yTop: 2.65 },  // Ensuite access
+      { c: 11.15, w: 1.00, yBot: 0.45, yTop: 2.65 }, // ID11 (Laundry / Entry 02)
+    ]);
+    // Bed 01 / WIR partition (X = -10.20, Z = 2.60 to 6.78)
+    mainMesh.addWall('Z', -10.20, 2.60, 6.78, wpY0, wpEaveY, 0.12, PLASTER, 14, PLASTER, 14, []);
+    // WIR shelving & hanging joinery
+    mainMesh.addBox(-9.55, wpY0 + 1.05, 5.20, 0.55, 2.10, 2.80, OAK, 12);
+    // Bed 01 King Bed & furniture
+    addBed(-12.60, 4.10, wpY0, 1.85, 2.05, 'W');
+    // Ensuite 01 wall between Bed 01 and Ensuite 01 (Z = 6.78, X = -13.55 to -8.95)
+    mainMesh.addWall('X', 6.78, -13.55, -8.95, wpY0, wpEaveY, 0.12, PLASTER, 14, PLASTER, 14, [
+      { c: -9.80, w: 0.85, yBot: 0.45, yTop: 2.65 }, // ID08
+    ]);
+    // Ensuite 01 south wall to Laundry (Z = 9.81, X = -13.55 to -8.95)
+    mainMesh.addWall('X', 9.81, -13.55, -8.95, wpY0, wpEaveY, 0.12, PLASTER, 14, PLASTER, 14, []);
+    // Ensuite 01 freestanding bath overlooking W09 alcove, double vanity, shower & WC
+    addBath(-12.82, 7.64, wpY0, true);
+    mainMesh.addBox(-9.35, wpY0 + 0.44, 7.80, 0.55, 0.84, 1.85, OAK, 12);
+    mainMesh.addBox(-9.35, wpY0 + 0.88, 7.80, 0.60, 0.06, 1.90, STONE_TOP, 4);
+    mainMesh.addBox(-9.05, wpY0 + 1.50, 7.80, 0.04, 0.90, 1.70, [0.75, 0.82, 0.86], 5); // Mirror
+    mainMesh.addBox(-12.50, wpY0 + 1.05, 9.05, 0.04, 2.05, 1.45, [0.72, 0.80, 0.84], 5); // Shower screen
+    mainMesh.addBox(-10.10, wpY0 + 0.24, 9.35, 0.42, 0.44, 0.62, [0.95, 0.94, 0.91], 14); // WC
+    // Laundry / Mudroom bench & sink under W11
+    mainMesh.addBox(-14.65, wpY0 + 0.45, 11.20, 0.68, 0.88, 2.40, OAK, 12);
+    mainMesh.addBox(-14.65, wpY0 + 0.91, 11.20, 0.72, 0.06, 2.45, STONE_TOP, 4);
+    mainMesh.addBox(-11.20, wpY0 + 0.25, 10.22, 2.20, 0.48, 0.46, OAK, 12); // Mudroom bench
+
+    // 3. East Pavilion Interior Partitions & Furniture (FFL = 0.45)
+    // Main dividing wall between Powder/Bath/Bed 03 & Rumpus/Bed 02 (X = 10.18, Z = 1.03 to 8.46)
+    mainMesh.addWall('Z', 10.18, 1.03, 8.46, wpY0, wpEaveY, 0.12, PLASTER, 14, PLASTER, 14, [
+      { c: 1.85, w: 0.85, yBot: 0.45, yTop: 2.65 },  // ID05 (Powder)
+      { c: 4.35, w: 0.85, yBot: 0.45, yTop: 2.65 },  // ID03 (Main Bath)
+      { c: 8.05, w: 0.85, yBot: 0.45, yTop: 2.65 },  // ID02 (Bed 03)
+    ]);
+    // Powder / Main Bath wall (Z = 2.59)
+    mainMesh.addWall('X', 2.59, 6.915, 10.18, wpY0, wpEaveY, 0.12, PLASTER, 14, PLASTER, 14, []);
+    // Powder vanity + WC
+    mainMesh.addBox(9.65, wpY0 + 0.44, 1.80, 0.50, 0.84, 0.95, OAK, 12);
+    mainMesh.addBox(7.65, wpY0 + 0.24, 1.55, 0.42, 0.44, 0.62, [0.95, 0.94, 0.91], 14);
+    // Main Bath freestanding tub under W14 overlooking courtyard niche + double vanity
+    addBath(8.75, 4.95, wpY0, false);
+    mainMesh.addBox(7.30, wpY0 + 0.44, 4.10, 0.55, 0.84, 1.75, OAK, 12);
+    mainMesh.addBox(7.30, wpY0 + 0.88, 4.10, 0.60, 0.06, 1.80, STONE_TOP, 4);
+    mainMesh.addBox(7.02, wpY0 + 1.50, 4.10, 0.04, 0.90, 1.60, [0.75, 0.82, 0.86], 5);
+    // Bed 02 / Bed 03 north wall (Z = 8.46, X = 10.18 to 15.135) & dividing wall (X = 11.05, Z = 8.46 to 12.57)
+    mainMesh.addWall('X', 8.46, 10.18, 15.135, wpY0, wpEaveY, 0.12, PLASTER, 14, PLASTER, 14, [
+      { c: 11.20, w: 0.85, yBot: 0.45, yTop: 2.65 }, // ID01 (Bed 02)
+    ]);
+    mainMesh.addWall('Z', 11.05, 8.46, 12.57, wpY0, wpEaveY, 0.12, PLASTER, 14, PLASTER, 14, []);
+    // Rumpus Room furniture (X = 10.18 to 15.135, Z = 1.03 to 8.46)
+    mainMesh.addBox(12.80, wpY0 + 0.03, 5.10, 3.0, 0.03, 2.8, RUG, 14);
+    mainMesh.addBox(12.75, wpY0 + 0.24, 6.20, 2.60, 0.40, 0.92, LINEN, 14);
+    mainMesh.addBox(12.75, wpY0 + 0.56, 6.56, 2.60, 0.42, 0.20, LINEN, 14);
+    mainMesh.addBox(12.75, wpY0 + 0.22, 4.95, 1.25, 0.36, 0.72, OAK, 12);
+    mainMesh.addBox(10.55, wpY0 + 0.30, 5.20, 0.48, 0.55, 2.20, OAK, 12); // Media console
+    // Bed 03 & Bed 02 Queen Beds
+    addBed(8.95, 10.65, wpY0, 1.60, 2.00, 'N');
+    addBed(13.10, 10.65, wpY0, 1.60, 2.00, 'N');
 
     // --- K. Drying court, service screen wall & clothes line (west of garage) ---
     mainMesh.addBox(-11.2, 1.85, 17.6, 6.2, 2.0, 0.24, BRICK, 3);
@@ -1901,17 +2237,32 @@
       goalPitch: 0.24,
       goalDist: 36.0,
       autoOrbit: false,
+      walkMode: false,
+      eyeHeight: 1.62,
     };
 
+    function floorHeightAt(x, z) {
+      if (x >= -6.95 && x <= 6.95 && z >= -8.15 && z <= -0.68) return 0.00;   // Main Pavilion
+      if (x >= -7.05 && x <= 7.05 && z > -0.68 && z <= 1.12) return 0.45;     // Hall 01 / Entry 01
+      if (x >= -15.2 && x <= -6.95 && z > 1.0 && z <= 12.6) return 0.45;     // West Pavilion
+      if (x >= 6.90 && x <= 15.2 && z > 1.0 && z <= 12.6) return 0.45;        // East Pavilion
+      if (x >= -7.5 && x <= -0.5 && z >= 13.8 && z <= 21.2) return 0.90;      // Garage
+      return terrainHeight(x, z);
+    }
+
     const presets = {
-      north:     { target: [0, 2.2, -2.5],  yaw: 0.06,  pitch: 0.16, dist: 34.0 },
-      aerial:    { target: [0, 1.8, 3.5],   yaw: 0.35,  pitch: 0.78, dist: 50.0 },
-      south:     { target: [0.5, 2.4, 10.0], yaw: Math.PI - 0.32, pitch: 0.22, dist: 38.0 },
-      courtyard: { target: [0, 1.6, 6.5],   yaw: 2.55,  pitch: 0.58, dist: 20.5 },
-      east:      { target: [9.0, 1.8, -4.0], yaw: 0.65, pitch: 0.26, dist: 24.0 },
-      west:      { target: [-6.0, 2.2, 1.0], yaw: -1.22, pitch: 0.24, dist: 35.0 },
-      terrace:   { target: [0, 1.6, -10.5], yaw: -0.45, pitch: 0.12, dist: 15.0 },
-      dam:       { target: [4, 2.6, -4.0],  yaw: 1.0,  pitch: 0.10, dist: 40.0 },
+      north:     { target: [0, 2.2, -2.5],  yaw: 0.06,  pitch: 0.16, dist: 34.0, roof: true },
+      aerial:    { target: [0, 1.8, 3.5],   yaw: 0.35,  pitch: 0.78, dist: 50.0, roof: true },
+      south:     { target: [0.5, 2.4, 10.0], yaw: Math.PI - 0.32, pitch: 0.22, dist: 38.0, roof: true },
+      courtyard: { target: [0, 1.6, 6.5],   yaw: 2.55,  pitch: 0.58, dist: 20.5, roof: true },
+      east:      { target: [9.0, 1.8, -4.0], yaw: 0.65, pitch: 0.26, dist: 24.0, roof: true },
+      west:      { target: [-6.0, 2.2, 1.0], yaw: -1.22, pitch: 0.24, dist: 35.0, roof: true },
+      terrace:   { target: [0, 1.6, -10.5], yaw: -0.45, pitch: 0.12, dist: 15.0, roof: true },
+      dam:       { target: [4, 2.6, -4.0],  yaw: 1.0,  pitch: 0.10, dist: 40.0, roof: true },
+      lounge:    { target: [-3.2, 1.5, -4.4], yaw: 0.95, pitch: -0.04, dist: 5.2, roof: true, walk: true },
+      kitchen:   { target: [4.2, 1.5, -4.4],  yaw: -0.55, pitch: -0.06, dist: 4.5, roof: true, walk: true },
+      bed1:      { target: [-12.2, 1.9, 4.4], yaw: -0.45, pitch: -0.08, dist: 3.4, roof: true, walk: true },
+      dollhouse: { target: [0.0, 1.0, 2.5],   yaw: 0.08, pitch: 1.18, dist: 34.0, roof: false },
     };
 
     function goToPreset(name) {
@@ -1919,6 +2270,13 @@
       if (!p) return;
       cam.autoOrbit = false;
       updateAutoOrbitBtn();
+      if (p.roof !== undefined) {
+        state.showRoof = p.roof;
+        const chkR = document.getElementById('chkRoof');
+        if (chkR) chkR.checked = p.roof;
+      }
+      cam.walkMode = !!p.walk;
+      if (typeof updateWalkBtn === 'function') updateWalkBtn();
       cam.goalTarget = [...p.target];
       // take the shortest way round to the new yaw
       let dy = p.yaw - cam.goalYaw;
@@ -1962,7 +2320,7 @@
         const pts = [...pointers.values()];
         const d = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
         if (lastPinchDist > 0) {
-          cam.goalDist = Math.max(6, Math.min(115, cam.goalDist * (lastPinchDist / d)));
+          cam.goalDist = Math.max(0.6, Math.min(115, cam.goalDist * (lastPinchDist / d)));
         }
         lastPinchDist = d;
         return;
@@ -1979,8 +2337,9 @@
         cam.goalTarget[0] -= (rightX * dx + fwdX * dy) * panSpeed;
         cam.goalTarget[2] -= (rightZ * dx + fwdZ * dy) * panSpeed;
       } else {
+        const minP = cam.walkMode ? -0.55 : 0.04;
         cam.goalYaw += dx * 0.0065;
-        cam.goalPitch = Math.max(0.04, Math.min(1.42, cam.goalPitch + dy * 0.0055));
+        cam.goalPitch = Math.max(minP, Math.min(1.42, cam.goalPitch + dy * 0.0055));
       }
     });
 
@@ -1995,7 +2354,7 @@
     canvas.addEventListener('wheel', (e) => {
       e.preventDefault();
       const factor = Math.exp(e.deltaY * 0.0011);
-      cam.goalDist = Math.max(6, Math.min(115, cam.goalDist * factor));
+      cam.goalDist = Math.max(0.6, Math.min(115, cam.goalDist * factor));
     }, { passive: false });
 
     const keys = new Set();
@@ -2023,6 +2382,7 @@
       showCompass: true,
     };
 
+    const btnWalk = document.getElementById('btnWalk');
     const btnAutoOrbit = document.getElementById('btnAutoOrbit');
     const btnToggleControls = document.getElementById('btnToggleControls');
     const controlsPanel = document.getElementById('controlsPanel');
@@ -2038,6 +2398,29 @@
 
     if (window.innerWidth < 640) controlsPanel.classList.add('hidden');
     if (!shadowsSupported) { chkShadows.checked = false; chkShadows.disabled = true; }
+
+    function updateWalkBtn() {
+      btnWalk.textContent = cam.walkMode ? 'Exit Walk' : 'Walk Inside';
+      btnWalk.classList.toggle('bg-[var(--primary)]', cam.walkMode);
+      btnWalk.classList.toggle('text-[var(--primary-foreground)]', cam.walkMode);
+    }
+    btnWalk.addEventListener('click', () => {
+      if (cam.walkMode) {
+        goToPreset('north');
+      } else {
+        // Place user just outside D06 on the North pergola terrace looking straight inside
+        cam.walkMode = true;
+        cam.autoOrbit = false;
+        updateAutoOrbitBtn();
+        updateWalkBtn();
+        state.showRoof = true;
+        document.getElementById('chkRoof').checked = true;
+        cam.goalTarget = [1.0, 1.55, -5.0];
+        cam.goalYaw = 0.05;
+        cam.goalPitch = 0.0;
+        cam.goalDist = 4.6;
+      }
+    });
 
     function updateAutoOrbitBtn() {
       btnAutoOrbit.textContent = cam.autoOrbit ? '⏸ Pause' : '▶ Flyover';
