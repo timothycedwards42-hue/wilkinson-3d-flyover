@@ -1520,10 +1520,10 @@
     const wpX = -11.045, wpZ = 6.80, wpW = 8.18, wpL = 11.54, wpY0 = 0.45, wpEaveY = 3.55;
     const wpH = wpEaveY - wpY0, wpYC = (wpY0 + wpEaveY) / 2;
     const ensX = -13.55; // stepped-in Ensuite 01 West wall
-    // Brick plinths following stepped footprint
-    mainMesh.addBox(wpX, wpY0 - 0.15, (1.03 + 6.78) / 2, wpW + 0.3, 0.55, (6.78 - 1.03) + 0.3, BRICK, 3);
-    mainMesh.addBox(wpX, wpY0 - 0.15, (9.81 + 12.57) / 2, wpW + 0.3, 0.55, (12.57 - 9.81) + 0.3, BRICK, 3);
-    mainMesh.addBox((ensX - 0.15 + -6.955 + 0.15) / 2, wpY0 - 0.15, (6.78 + 9.81) / 2, (-6.955 - ensX) + 0.3, 0.55, 9.81 - 6.78, BRICK, 3);
+    // Brick plinths following stepped footprint (top kept cleanly below interior floor level wpY0)
+    mainMesh.addBox(wpX, wpY0 - 0.28, (1.03 + 6.78) / 2, wpW + 0.3, 0.55, (6.78 - 1.03) + 0.3, BRICK, 3);
+    mainMesh.addBox(wpX, wpY0 - 0.28, (9.81 + 12.57) / 2, wpW + 0.3, 0.55, (12.57 - 9.81) + 0.3, BRICK, 3);
+    mainMesh.addBox((ensX - 0.15 + -6.955 + 0.15) / 2, wpY0 - 0.28, (6.78 + 9.81) / 2, (-6.955 - ensX) + 0.3, 0.55, 9.81 - 6.78, BRICK, 3);
     // Interior floors (Oak in Bed 01 / WIR / Hall 02 / Entry 02; Tile in Ensuite 01 & Laundry)
     mainMesh.addBox(-11.045, wpY0, (1.03 + 6.78) / 2, 8.0, 0.04, 5.65, OAK, 12);
     mainMesh.addBox((-13.55 + -8.95) / 2, wpY0, (6.78 + 9.81) / 2, 4.55, 0.04, 2.95, TILE, 4);
@@ -1614,7 +1614,7 @@
     // Recessed planting light-well niche on West courtyard side (Z = 5.60 to 7.50, X = 6.915 to 9.65)
     const epX = 11.025, epZ = 6.80, epW = 8.22, epL = 11.54;
     const epH = wpEaveY - wpY0, epYC = (wpY0 + wpEaveY) / 2;
-    mainMesh.addBox(epX, wpY0 - 0.15, epZ, epW + 0.3, 0.55, epL + 0.3, BRICK, 3);
+    mainMesh.addBox(epX, wpY0 - 0.28, epZ, epW + 0.3, 0.55, epL + 0.3, BRICK, 3);
     // Interior floors (Tile in Powder & Main Bath; Oak in Rumpus, Bed 02, Bed 03)
     mainMesh.addBox((6.915 + 10.18) / 2, wpY0, (1.03 + 5.60) / 2, 3.20, 0.04, 4.50, TILE, 4);
     mainMesh.addBox((10.18 + 15.135) / 2, wpY0, (1.03 + 12.57) / 2, 4.88, 0.04, 11.45, OAK, 12);
@@ -2236,13 +2236,15 @@
       goalYaw: 0.08,
       goalPitch: 0.24,
       goalDist: 36.0,
+      eye: [1.0, 1.58, -1.8],
+      goalEye: [1.0, 1.58, -1.8],
       autoOrbit: false,
       walkMode: false,
-      eyeHeight: 1.62,
+      eyeHeight: 1.58,
     };
 
     function floorHeightAt(x, z) {
-      if (x >= -6.95 && x <= 6.95 && z >= -8.15 && z <= -0.68) return 0.00;   // Main Pavilion
+      if (x >= -6.95 && x <= 6.95 && z >= -8.15 && z <= -0.68) return 0.04;   // Main Pavilion oak floor
       if (x >= -7.05 && x <= 7.05 && z > -0.68 && z <= 1.12) return 0.45;     // Hall 01 / Entry 01
       if (x >= -15.2 && x <= -6.95 && z > 1.0 && z <= 12.6) return 0.45;     // West Pavilion
       if (x >= 6.90 && x <= 15.2 && z > 1.0 && z <= 12.6) return 0.45;        // East Pavilion
@@ -2259,10 +2261,11 @@
       west:      { target: [-6.0, 2.2, 1.0], yaw: -1.22, pitch: 0.24, dist: 35.0, roof: true },
       terrace:   { target: [0, 1.6, -10.5], yaw: -0.45, pitch: 0.12, dist: 15.0, roof: true },
       dam:       { target: [4, 2.6, -4.0],  yaw: 1.0,  pitch: 0.10, dist: 40.0, roof: true },
-      lounge:    { target: [-3.2, 1.5, -4.4], yaw: 0.95, pitch: -0.04, dist: 5.2, roof: true, walk: true },
-      kitchen:   { target: [4.2, 1.5, -4.4],  yaw: -0.55, pitch: -0.06, dist: 4.5, roof: true, walk: true },
-      bed1:      { target: [-12.2, 1.9, 4.4], yaw: -0.45, pitch: -0.08, dist: 3.4, roof: true, walk: true },
-      dollhouse: { target: [0.0, 1.0, 2.5],   yaw: 0.08, pitch: 1.18, dist: 34.0, roof: false },
+      // True first-person interior presets: eye stands inside the room & pivots in place
+      lounge:    { eye: [-0.8, 1.62, -2.6], yaw: 2.06,  pitch: -0.06, roof: true, walk: true },
+      kitchen:   { eye: [1.6, 1.62, -2.1],  yaw: -2.44, pitch: -0.06, roof: true, walk: true },
+      bed1:      { eye: [-10.5, 2.02, 1.8], yaw: 0.72,  pitch: -0.10, roof: true, walk: true },
+      dollhouse: { target: [0.0, 1.0, 2.5], yaw: 0.08, pitch: 1.18, dist: 34.0, roof: false },
     };
 
     function goToPreset(name) {
@@ -2277,13 +2280,20 @@
       }
       cam.walkMode = !!p.walk;
       if (typeof updateWalkBtn === 'function') updateWalkBtn();
-      cam.goalTarget = [...p.target];
-      // take the shortest way round to the new yaw
-      let dy = p.yaw - cam.goalYaw;
-      dy = ((dy + Math.PI) % (Math.PI * 2) + Math.PI * 2) % (Math.PI * 2) - Math.PI;
-      cam.goalYaw = cam.goalYaw + dy;
-      cam.goalPitch = p.pitch;
-      cam.goalDist = p.dist;
+      if (cam.walkMode && p.eye) {
+        cam.goalEye = [...p.eye];
+        cam.eye = [...p.eye];
+        cam.eyeHeight = p.eye[1] - floorHeightAt(p.eye[0], p.eye[2]);
+        cam.yaw = cam.goalYaw = p.yaw;
+        cam.pitch = cam.goalPitch = p.pitch;
+      } else if (p.target) {
+        cam.goalTarget = [...p.target];
+        let dy = p.yaw - cam.goalYaw;
+        dy = ((dy + Math.PI) % (Math.PI * 2) + Math.PI * 2) % (Math.PI * 2) - Math.PI;
+        cam.goalYaw = cam.goalYaw + dy;
+        cam.goalPitch = p.pitch;
+        cam.goalDist = p.dist;
+      }
       document.querySelectorAll('.view-btn').forEach(btn => {
         const active = btn.dataset.view === name;
         btn.classList.toggle('bg-[var(--primary)]', active);
@@ -2330,16 +2340,26 @@
       const dy = e.clientY - lastY;
       lastX = e.clientX;
       lastY = e.clientY;
-      if (panning) {
+      if (cam.walkMode) {
+        // Gentle in-place first-person look (zero turning radius!)
+        if (panning) {
+          const strafe = 0.006;
+          const rightX = Math.cos(cam.yaw), rightZ = Math.sin(cam.yaw);
+          cam.goalEye[0] -= rightX * dx * strafe;
+          cam.goalEye[2] -= rightZ * dx * strafe;
+        } else {
+          cam.goalYaw += dx * 0.0032;
+          cam.goalPitch = Math.max(-0.85, Math.min(0.85, cam.goalPitch - dy * 0.0028));
+        }
+      } else if (panning) {
         const panSpeed = cam.dist * 0.0018;
         const rightX = -Math.cos(cam.yaw), rightZ = -Math.sin(cam.yaw);
         const fwdX = -Math.sin(cam.yaw), fwdZ = Math.cos(cam.yaw);
         cam.goalTarget[0] -= (rightX * dx + fwdX * dy) * panSpeed;
         cam.goalTarget[2] -= (rightZ * dx + fwdZ * dy) * panSpeed;
       } else {
-        const minP = cam.walkMode ? -0.55 : 0.04;
         cam.goalYaw += dx * 0.0065;
-        cam.goalPitch = Math.max(minP, Math.min(1.42, cam.goalPitch + dy * 0.0055));
+        cam.goalPitch = Math.max(0.04, Math.min(1.42, cam.goalPitch + dy * 0.0055));
       }
     });
 
@@ -2353,8 +2373,16 @@
     canvas.addEventListener('contextmenu', e => e.preventDefault());
     canvas.addEventListener('wheel', (e) => {
       e.preventDefault();
-      const factor = Math.exp(e.deltaY * 0.0011);
-      cam.goalDist = Math.max(0.6, Math.min(115, cam.goalDist * factor));
+      if (cam.walkMode) {
+        // Scroll steps gently forward/back along view direction
+        const step = -Math.sign(e.deltaY) * Math.min(0.65, Math.abs(e.deltaY) * 0.006);
+        const fwdX = -Math.sin(cam.yaw), fwdZ = Math.cos(cam.yaw);
+        cam.goalEye[0] += fwdX * step;
+        cam.goalEye[2] += fwdZ * step;
+      } else {
+        const factor = Math.exp(e.deltaY * 0.0011);
+        cam.goalDist = Math.max(0.6, Math.min(115, cam.goalDist * factor));
+      }
     }, { passive: false });
 
     const keys = new Set();
@@ -2408,17 +2436,18 @@
       if (cam.walkMode) {
         goToPreset('north');
       } else {
-        // Place user just outside D06 on the North pergola terrace looking straight inside
+        // Stand just inside the open D06 French double doors looking across the Dining/Lounge/Kitchen
         cam.walkMode = true;
         cam.autoOrbit = false;
         updateAutoOrbitBtn();
         updateWalkBtn();
         state.showRoof = true;
         document.getElementById('chkRoof').checked = true;
-        cam.goalTarget = [1.0, 1.55, -5.0];
-        cam.goalYaw = 0.05;
-        cam.goalPitch = 0.0;
-        cam.goalDist = 4.6;
+        cam.eye = [1.24, 1.60, -6.95];
+        cam.goalEye = [1.24, 1.60, -6.95];
+        cam.eyeHeight = 1.56;
+        cam.yaw = cam.goalYaw = 0.08;
+        cam.pitch = cam.goalPitch = -0.04;
       }
     });
 
@@ -2632,28 +2661,54 @@
       if (cam.autoOrbit) cam.goalYaw += dt * 0.22;
 
       if (keys.size > 0) {
-        const speed = Math.max(8, cam.dist * 0.55) * dt;
-        const fwdX = -Math.sin(cam.yaw), fwdZ = Math.cos(cam.yaw);
-        const rightX = Math.cos(cam.yaw), rightZ = Math.sin(cam.yaw);
-        if (keys.has('w') || keys.has('arrowup')) { cam.goalTarget[0] += fwdX * speed; cam.goalTarget[2] += fwdZ * speed; }
-        if (keys.has('s') || keys.has('arrowdown')) { cam.goalTarget[0] -= fwdX * speed; cam.goalTarget[2] -= fwdZ * speed; }
-        if (keys.has('a') || keys.has('arrowleft')) { cam.goalTarget[0] -= rightX * speed; cam.goalTarget[2] -= rightZ * speed; }
-        if (keys.has('d') || keys.has('arrowright')) { cam.goalTarget[0] += rightX * speed; cam.goalTarget[2] += rightZ * speed; }
-        if (keys.has('e')) cam.goalTarget[1] = Math.min(25, cam.goalTarget[1] + speed * 0.6);
-        if (keys.has('q')) cam.goalTarget[1] = Math.max(0.5, cam.goalTarget[1] - speed * 0.6);
+        if (cam.walkMode) {
+          const speed = 2.4 * dt; // calm human walking pace for interior rooms
+          const fwdX = -Math.sin(cam.yaw), fwdZ = Math.cos(cam.yaw);
+          const rightX = Math.cos(cam.yaw), rightZ = Math.sin(cam.yaw);
+          if (keys.has('w') || keys.has('arrowup')) { cam.goalEye[0] += fwdX * speed; cam.goalEye[2] += fwdZ * speed; }
+          if (keys.has('s') || keys.has('arrowdown')) { cam.goalEye[0] -= fwdX * speed; cam.goalEye[2] -= fwdZ * speed; }
+          if (keys.has('a') || keys.has('arrowleft')) { cam.goalEye[0] += rightX * speed; cam.goalEye[2] += rightZ * speed; }
+          if (keys.has('d') || keys.has('arrowright')) { cam.goalEye[0] -= rightX * speed; cam.goalEye[2] -= rightZ * speed; }
+          if (keys.has('e')) cam.eyeHeight = Math.min(2.6, cam.eyeHeight + 1.2 * dt);
+          if (keys.has('q')) cam.eyeHeight = Math.max(0.8, cam.eyeHeight - 1.2 * dt);
+        } else {
+          const speed = Math.max(8, cam.dist * 0.55) * dt;
+          const fwdX = -Math.sin(cam.yaw), fwdZ = Math.cos(cam.yaw);
+          const rightX = Math.cos(cam.yaw), rightZ = Math.sin(cam.yaw);
+          if (keys.has('w') || keys.has('arrowup')) { cam.goalTarget[0] += fwdX * speed; cam.goalTarget[2] += fwdZ * speed; }
+          if (keys.has('s') || keys.has('arrowdown')) { cam.goalTarget[0] -= fwdX * speed; cam.goalTarget[2] -= fwdZ * speed; }
+          if (keys.has('a') || keys.has('arrowleft')) { cam.goalTarget[0] -= rightX * speed; cam.goalTarget[2] -= rightZ * speed; }
+          if (keys.has('d') || keys.has('arrowright')) { cam.goalTarget[0] += rightX * speed; cam.goalTarget[2] += rightZ * speed; }
+          if (keys.has('e')) cam.goalTarget[1] = Math.min(25, cam.goalTarget[1] + speed * 0.6);
+          if (keys.has('q')) cam.goalTarget[1] = Math.max(0.5, cam.goalTarget[1] - speed * 0.6);
+        }
       }
 
-      const damp = 1 - Math.exp(-9 * dt);
+      const damp = 1 - Math.exp(-10 * dt);
       cam.yaw += (cam.goalYaw - cam.yaw) * damp;
       cam.pitch += (cam.goalPitch - cam.pitch) * damp;
-      cam.dist += (cam.goalDist - cam.dist) * damp;
-      for (let i = 0; i < 3; i++) cam.target[i] += (cam.goalTarget[i] - cam.target[i]) * damp;
-
-      const eyeX = cam.target[0] + Math.sin(cam.yaw) * Math.cos(cam.pitch) * cam.dist;
-      let eyeY = cam.target[1] + Math.sin(cam.pitch) * cam.dist;
-      const eyeZ = cam.target[2] - Math.cos(cam.yaw) * Math.cos(cam.pitch) * cam.dist;
-      eyeY = Math.max(eyeY, terrainHeight(eyeX, eyeZ) + 0.8);
-      const eye = [eyeX, eyeY, eyeZ];
+      let eye, lookTarget;
+      if (cam.walkMode) {
+        cam.goalEye[1] = floorHeightAt(cam.goalEye[0], cam.goalEye[2]) + cam.eyeHeight;
+        for (let i = 0; i < 3; i++) cam.eye[i] += (cam.goalEye[i] - cam.eye[i]) * damp;
+        eye = cam.eye;
+        const cp = Math.cos(cam.pitch);
+        lookTarget = [
+          eye[0] - Math.sin(cam.yaw) * cp,
+          eye[1] + Math.sin(cam.pitch),
+          eye[2] + Math.cos(cam.yaw) * cp,
+        ];
+      } else {
+        cam.dist += (cam.goalDist - cam.dist) * damp;
+        for (let i = 0; i < 3; i++) cam.target[i] += (cam.goalTarget[i] - cam.target[i]) * damp;
+        const eyeX = cam.target[0] + Math.sin(cam.yaw) * Math.cos(cam.pitch) * cam.dist;
+        let eyeY = cam.target[1] + Math.sin(cam.pitch) * cam.dist;
+        const eyeZ = cam.target[2] - Math.cos(cam.yaw) * Math.cos(cam.pitch) * cam.dist;
+        eyeY = Math.max(eyeY, terrainHeight(eyeX, eyeZ) + 0.8);
+        eye = [eyeX, eyeY, eyeZ];
+        lookTarget = cam.target;
+      }
+      const eyeY = eye[1];
 
       const light = getLighting(state.sunHour);
       const dm = state.showDragon ? dragonMatrices(now) : null;
@@ -2692,7 +2747,7 @@
 
       const aspect = canvas.width / Math.max(1, canvas.height);
       mat4.perspective(projMat, (45 * Math.PI) / 180, aspect, 0.25, 900.0);
-      mat4.lookAt(viewMat, eye, cam.target, [0, 1, 0]);
+      mat4.lookAt(viewMat, eye, lookTarget, [0, 1, 0]);
       mat4.multiply(vpMat, projMat, viewMat);
 
       // Sky
