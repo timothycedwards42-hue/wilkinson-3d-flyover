@@ -1,0 +1,2186 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>91 Wilkinson Road — Realistic 3D Flyover (v2)</title>
+  <script src="https://www.gstatic.com/antigravity/web/dev/tailwindcss.min.js"></script>
+  <style>
+    :root {
+      --background: #f8fafc;
+      --foreground: #0f172a;
+      --card: #ffffff;
+      --border: #cbd5e1;
+      --muted-foreground: #475569;
+      --primary: #0f172a;
+      --primary-foreground: #ffffff;
+      --accent: #e2e8f0;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --background: #0f172a;
+        --foreground: #f8fafc;
+        --card: #1e293b;
+        --border: #334155;
+        --muted-foreground: #94a3b8;
+        --primary: #38bdf8;
+        --primary-foreground: #0f172a;
+        --accent: #334155;
+      }
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      margin: 0;
+      padding: 0;
+      overflow: hidden;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+    #glcanvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      cursor: grab;
+      touch-action: none;
+    }
+    #glcanvas:active {
+      cursor: grabbing;
+    }
+    .panel-glass {
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+    }
+  </style>
+</head>
+<body class="bg-[var(--background)] text-[var(--foreground)] antialiased relative">
+  <canvas id="glcanvas"></canvas>
+
+  <!-- Top Header Bar -->
+  <div class="pointer-events-none fixed top-3 left-3 right-3 flex flex-wrap items-start justify-between gap-2 z-10">
+    <div class="pointer-events-auto panel-glass bg-[var(--card)]/90 border border-[var(--border)] rounded-xl px-3.5 py-2.5 shadow-sm max-w-full">
+      <div class="flex items-center gap-2">
+        <span class="inline-block w-2.5 h-2.5 rounded-full bg-[var(--primary)]"></span>
+        <h1 class="text-sm font-semibold tracking-tight leading-tight">91 Wilkinson Road, Martinsville NSW</h1>
+        <span class="text-[10px] font-semibold px-1.5 py-0.5 rounded border border-[var(--border)] text-[var(--muted-foreground)]">v2 Realistic</span>
+      </div>
+      <p class="text-xs text-[var(--muted-foreground)] mt-0.5">
+        3D Flyover · Cadence &amp; Co CD131 / CD132 / CD201–202 · <span id="finishLabel">Clear Blackbutt</span> ·
+        <a href="https://timothycedwards42-hue.github.io/wilkinson-3d-flyover/" target="_blank" rel="noopener" class="underline hover:text-[var(--foreground)]">Classic v1</a>
+      </p>
+    </div>
+
+    <div class="pointer-events-auto flex items-center gap-1.5">
+      <button id="btnAutoOrbit" class="panel-glass bg-[var(--card)]/90 hover:bg-[var(--accent)] border border-[var(--border)] rounded-lg px-2.5 py-1.5 text-xs font-medium transition cursor-pointer" title="Toggle slow orbital flyover">
+        ▶ Flyover
+      </button>
+      <button id="btnToggleControls" class="panel-glass bg-[var(--card)]/90 hover:bg-[var(--accent)] border border-[var(--border)] rounded-lg px-2.5 py-1.5 text-xs font-medium transition cursor-pointer">
+        Controls
+      </button>
+    </div>
+  </div>
+
+  <!-- Collapsible Controls Drawer -->
+  <div id="controlsPanel" class="fixed top-16 right-3 w-72 max-w-[calc(100vw-1.5rem)] panel-glass bg-[var(--card)]/92 border border-[var(--border)] rounded-xl p-3.5 shadow-lg z-20 space-y-3 text-xs">
+    <div>
+      <div class="text-[var(--muted-foreground)] font-medium mb-1.5">Camera Views</div>
+      <div class="grid grid-cols-2 gap-1.5">
+        <button data-view="north" class="view-btn px-2 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--primary)] text-[var(--primary-foreground)] font-medium cursor-pointer text-left">North Hero</button>
+        <button data-view="aerial" class="view-btn px-2 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--background)] hover:bg-[var(--accent)] cursor-pointer text-left">Aerial Flyover</button>
+        <button data-view="south" class="view-btn px-2 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--background)] hover:bg-[var(--accent)] cursor-pointer text-left">South Driveway</button>
+        <button data-view="courtyard" class="view-btn px-2 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--background)] hover:bg-[var(--accent)] cursor-pointer text-left">Courtyard</button>
+        <button data-view="east" class="view-btn px-2 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--background)] hover:bg-[var(--accent)] cursor-pointer text-left">East BBQ Wing</button>
+        <button data-view="west" class="view-btn px-2 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--background)] hover:bg-[var(--accent)] cursor-pointer text-left">West Terrace</button>
+        <button data-view="terrace" class="view-btn px-2 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--background)] hover:bg-[var(--accent)] cursor-pointer text-left">Pergola Terrace</button>
+        <button data-view="dam" class="view-btn px-2 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--background)] hover:bg-[var(--accent)] cursor-pointer text-left">From the Dam</button>
+      </div>
+    </div>
+
+    <div class="pt-2 border-t border-[var(--border)]">
+      <div class="text-[var(--muted-foreground)] font-medium mb-1.5">Timber Finish (WF-01 / PT-01)</div>
+      <div class="grid grid-cols-2 gap-1.5">
+        <button id="btnBlackbutt" class="px-2 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--primary)] text-[var(--primary-foreground)] font-medium cursor-pointer">Clear Blackbutt</button>
+        <button id="btnGreyMist" class="px-2 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--background)] hover:bg-[var(--accent)] cursor-pointer">Grey Mist</button>
+      </div>
+    </div>
+
+    <div class="pt-2 border-t border-[var(--border)]">
+      <div class="flex items-center justify-between mb-1">
+        <span class="text-[var(--muted-foreground)] font-medium">Sun / Time of Day</span>
+        <span id="timeReadout" class="font-mono tabular-nums">10:30 AM</span>
+      </div>
+      <input id="sunSlider" type="range" min="6" max="20" step="0.25" value="10.5" class="w-full accent-[var(--primary)] cursor-pointer" />
+      <div class="flex justify-between text-[var(--muted-foreground)] mt-0.5">
+        <span>Morning</span><span>Midday</span><span>Golden</span><span>Twilight</span>
+      </div>
+    </div>
+
+    <div class="pt-2 border-t border-[var(--border)] grid grid-cols-3 gap-x-2 gap-y-1.5">
+      <label class="flex items-center gap-1.5 cursor-pointer">
+        <input id="chkRoof" type="checkbox" checked class="accent-[var(--primary)] cursor-pointer" />
+        <span>Roofs</span>
+      </label>
+      <label class="flex items-center gap-1.5 cursor-pointer">
+        <input id="chkTrees" type="checkbox" checked class="accent-[var(--primary)] cursor-pointer" />
+        <span>Trees</span>
+      </label>
+      <label class="flex items-center gap-1.5 cursor-pointer">
+        <input id="chkDragon" type="checkbox" checked class="accent-[var(--primary)] cursor-pointer" />
+        <span>Dragon</span>
+      </label>
+      <label class="flex items-center gap-1.5 cursor-pointer">
+        <input id="chkShadows" type="checkbox" checked class="accent-[var(--primary)] cursor-pointer" />
+        <span>Shadows</span>
+      </label>
+      <label class="flex items-center gap-1.5 cursor-pointer">
+        <input id="chkCompass" type="checkbox" checked class="accent-[var(--primary)] cursor-pointer" />
+        <span>Compass</span>
+      </label>
+    </div>
+
+    <div class="pt-2 border-t border-[var(--border)] text-[var(--muted-foreground)] leading-relaxed">
+      <strong class="text-[var(--foreground)]">Move around:</strong> Drag to orbit · Right-drag or Shift+drag to pan · Scroll/pinch to zoom · <span class="font-mono">WASD</span> / Arrow keys to fly · <span class="font-mono">Q/E</span> up/down
+    </div>
+  </div>
+
+  <!-- Bottom Compass & Telemetry Pill -->
+  <div id="compassHud" class="pointer-events-none fixed bottom-3 left-3 right-3 flex items-end justify-between gap-2 z-10">
+    <div class="panel-glass bg-[var(--card)]/85 border border-[var(--border)] rounded-lg px-3 py-1.5 text-xs text-[var(--muted-foreground)] flex items-center gap-3">
+      <span>Drag: Orbit · Scroll: Zoom · WASD: Fly</span>
+      <span id="camTelemetry" class="hidden sm:inline font-mono tabular-nums text-[var(--foreground)]">Alt 10m · N</span>
+    </div>
+    <div class="panel-glass bg-[var(--card)]/85 border border-[var(--border)] rounded-full w-11 h-11 flex items-center justify-center shadow-sm">
+      <svg id="compassRose" viewBox="0 0 40 40" class="w-9 h-9 transition-transform duration-75">
+        <circle cx="20" cy="20" r="17" fill="none" stroke="currentColor" stroke-opacity="0.2" stroke-width="1.2"/>
+        <polygon points="20,5 23,20 20,17 17,20" fill="#dc2626"/>
+        <polygon points="20,35 23,20 20,23 17,20" fill="currentColor" fill-opacity="0.35"/>
+        <text x="20" y="13" text-anchor="middle" font-size="7" font-weight="700" fill="#dc2626">N</text>
+      </svg>
+    </div>
+  </div>
+
+  <script>
+  (() => {
+    const canvas = document.getElementById('glcanvas');
+    const gl = canvas.getContext('webgl', { antialias: true, alpha: false, preserveDrawingBuffer: false });
+    if (!gl) {
+      document.body.innerHTML = '<div class="p-6 text-sm">WebGL is not supported in this browser.</div>';
+      return;
+    }
+    const extDeriv = gl.getExtension('OES_standard_derivatives');
+
+    // -----------------------------------------------------------------------
+    // 1. Math utilities
+    // -----------------------------------------------------------------------
+    const mat4 = {
+      create() {
+        const m = new Float32Array(16);
+        m[0] = m[5] = m[10] = m[15] = 1;
+        return m;
+      },
+      perspective(out, fovy, aspect, near, far) {
+        const f = 1.0 / Math.tan(fovy / 2);
+        const nf = 1 / (near - far);
+        out.fill(0);
+        out[0] = f / aspect;
+        out[5] = f;
+        out[10] = (far + near) * nf;
+        out[11] = -1;
+        out[14] = 2 * far * near * nf;
+        return out;
+      },
+      ortho(out, l, r, b, t, n, f) {
+        out.fill(0);
+        out[0] = 2 / (r - l);
+        out[5] = 2 / (t - b);
+        out[10] = -2 / (f - n);
+        out[12] = -(r + l) / (r - l);
+        out[13] = -(t + b) / (t - b);
+        out[14] = -(f + n) / (f - n);
+        out[15] = 1;
+        return out;
+      },
+      lookAt(out, eye, center, up) {
+        let zx = eye[0] - center[0], zy = eye[1] - center[1], zz = eye[2] - center[2];
+        let len = Math.hypot(zx, zy, zz) || 1;
+        zx /= len; zy /= len; zz /= len;
+        let xx = up[1] * zz - up[2] * zy;
+        let xy = up[2] * zx - up[0] * zz;
+        let xz = up[0] * zy - up[1] * zx;
+        len = Math.hypot(xx, xy, xz) || 1;
+        xx /= len; xy /= len; xz /= len;
+        const yx = zy * xz - zz * xy;
+        const yy = zz * xx - zx * xz;
+        const yz = zx * xy - zy * xx;
+        out[0] = xx; out[1] = yx; out[2] = zx; out[3] = 0;
+        out[4] = xy; out[5] = yy; out[6] = zy; out[7] = 0;
+        out[8] = xz; out[9] = yz; out[10] = zz; out[11] = 0;
+        out[12] = -(xx * eye[0] + xy * eye[1] + xz * eye[2]);
+        out[13] = -(yx * eye[0] + yy * eye[1] + yz * eye[2]);
+        out[14] = -(zx * eye[0] + zy * eye[1] + zz * eye[2]);
+        out[15] = 1;
+        return out;
+      },
+      multiply(out, a, b) {
+        const o = new Float32Array(16);
+        for (let i = 0; i < 4; i++) {
+          for (let j = 0; j < 4; j++) {
+            o[j * 4 + i] =
+              a[0 * 4 + i] * b[j * 4 + 0] +
+              a[1 * 4 + i] * b[j * 4 + 1] +
+              a[2 * 4 + i] * b[j * 4 + 2] +
+              a[3 * 4 + i] * b[j * 4 + 3];
+          }
+        }
+        out.set(o);
+        return out;
+      },
+      fromTranslation(x, y, z) {
+        const m = this.create();
+        m[12] = x; m[13] = y; m[14] = z;
+        return m;
+      },
+      fromRotationX(rad) {
+        const m = this.create(), c = Math.cos(rad), s = Math.sin(rad);
+        m[5] = c; m[6] = s; m[9] = -s; m[10] = c;
+        return m;
+      },
+      fromRotationY(rad) {
+        const m = this.create(), c = Math.cos(rad), s = Math.sin(rad);
+        m[0] = c; m[2] = -s; m[8] = s; m[10] = c;
+        return m;
+      },
+      fromRotationZ(rad) {
+        const m = this.create(), c = Math.cos(rad), s = Math.sin(rad);
+        m[0] = c; m[1] = s; m[4] = -s; m[5] = c;
+        return m;
+      }
+    };
+
+    const v3 = {
+      add: (a, b) => [a[0] + b[0], a[1] + b[1], a[2] + b[2]],
+      sub: (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]],
+      scale: (a, s) => [a[0] * s, a[1] * s, a[2] * s],
+      cross: (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]],
+      len: (a) => Math.hypot(a[0], a[1], a[2]),
+      norm: (a) => { const l = Math.hypot(a[0], a[1], a[2]) || 1; return [a[0] / l, a[1] / l, a[2] / l]; },
+      lerp: (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t],
+    };
+
+    function mulberry32(a) {
+      return function () {
+        a |= 0; a = (a + 0x6D2B79F5) | 0;
+        let t = Math.imul(a ^ (a >>> 15), 1 | a);
+        t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+        return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+      };
+    }
+    const smoothstep = (e0, e1, x) => {
+      const t = Math.max(0, Math.min(1, (x - e0) / (e1 - e0)));
+      return t * t * (3 - 2 * t);
+    };
+
+    // -----------------------------------------------------------------------
+    // 2. Shaders
+    //    Material IDs: 0 plain, 1 Blackbutt boards, 2 Custom Orb, 3 limewash brick,
+    //    4 limestone, 5 glass, 6 terrain grass, 7 solar, 8 gravel, 9 sandstone,
+    //    10 foliage, 11 water, 12 solid timber, 13 bark, 14 painted / concrete,
+    //    15 Zincalume trims, 16 grass blades / fronds, 17 dragon scales, 18 lamps,
+    //    19 distant forest
+    // -----------------------------------------------------------------------
+    const GLSL_COMMON = `
+      uniform vec3 uSunDir;
+      uniform vec3 uSunColor;
+      uniform vec3 uSkyTop;
+      uniform vec3 uSkyHorizon;
+      uniform vec3 uGroundAmbient;
+      uniform float uExposure;
+      uniform float uTime;
+
+      float hash(vec2 p) {
+        return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453);
+      }
+      float noise(vec2 p) {
+        vec2 i = floor(p);
+        vec2 f = fract(p);
+        f = f * f * (3.0 - 2.0 * f);
+        float a = hash(i);
+        float b = hash(i + vec2(1.0, 0.0));
+        float c = hash(i + vec2(0.0, 1.0));
+        float d = hash(i + vec2(1.0, 1.0));
+        return mix(mix(a, b, f.x), mix(c, d, f.x), f.y);
+      }
+      float fbm(vec2 p) {
+        float v = 0.0;
+        float a = 0.5;
+        for (int i = 0; i < 4; i++) {
+          v += a * noise(p);
+          p = p * 2.03 + vec2(17.1, 9.2);
+          a *= 0.5;
+        }
+        return v;
+      }
+      vec3 skyColor(vec3 d) {
+        vec3 sd = normalize(uSunDir);
+        float y = d.y;
+        vec3 c = mix(uSkyHorizon, uSkyTop, pow(clamp(y, 0.0, 1.0), 0.5));
+        c = mix(c, uSkyHorizon * 1.06, exp(-max(y, 0.0) * 16.0) * 0.45);
+        if (y < 0.0) c = mix(uSkyHorizon, uGroundAmbient * 0.8, clamp(-y * 3.0, 0.0, 1.0));
+        float mu = max(dot(d, sd), 0.0);
+        c += uSunColor * (pow(mu, 6.0) * 0.10 + pow(mu, 48.0) * 0.28);
+        return c;
+      }
+      vec3 tonemap(vec3 x) {
+        x *= uExposure;
+        vec3 t = clamp((x * (2.51 * x + 0.03)) / (x * (2.43 * x + 0.59) + 0.14), 0.0, 1.0);
+        return pow(t, vec3(1.0 / 2.2));
+      }
+    `;
+
+    const vsSource = `
+      attribute vec3 aPos;
+      attribute vec3 aNorm;
+      attribute vec3 aCol;
+      attribute vec2 aUV;
+      attribute float aMat;
+
+      uniform mat4 uVP;
+      uniform mat4 uModel;
+      uniform mat4 uLightVP;
+      uniform float uTime;
+
+      varying vec3 vPos;
+      varying vec3 vNorm;
+      varying vec3 vCol;
+      varying vec2 vUV;
+      varying float vMat;
+      varying vec4 vShadow;
+
+      void main() {
+        vec4 wp = uModel * vec4(aPos, 1.0);
+        if (aMat > 15.5 && aMat < 16.5) {
+          // Gentle breeze through native grasses & fern fronds
+          float s = sin(uTime * 1.6 + wp.x * 0.7 + wp.z * 0.5) * 0.6 + sin(uTime * 2.7 + wp.x * 1.9) * 0.25;
+          wp.xz += vec2(0.07, 0.045) * s * aUV.y;
+        }
+        vPos = wp.xyz;
+        vNorm = normalize((uModel * vec4(aNorm, 0.0)).xyz);
+        vCol = aCol;
+        vUV = aUV;
+        vMat = aMat;
+        vShadow = uLightVP * vec4(wp.xyz + vNorm * 0.05, 1.0);
+        gl_Position = uVP * wp;
+      }
+    `;
+
+    const fsSource = (extDeriv ? '#extension GL_OES_standard_derivatives : enable\n#define HAS_DERIV 1\n' : '') + `
+      precision highp float;
+      ${GLSL_COMMON}
+
+      varying vec3 vPos;
+      varying vec3 vNorm;
+      varying vec3 vCol;
+      varying vec2 vUV;
+      varying float vMat;
+      varying vec4 vShadow;
+
+      uniform vec3 uCamPos;
+      uniform float uTimberGrey;
+      uniform float uNightGlow;
+      uniform float uShadowOn;
+      uniform float uShadowTexel;
+      uniform sampler2D uShadowMap;
+
+      float unpackDepth(vec4 c) {
+        return dot(c, vec4(1.0, 1.0 / 255.0, 1.0 / 65025.0, 1.0 / 16581375.0));
+      }
+
+      float shadowFactor(float ndl) {
+        if (uShadowOn < 0.5) return 1.0;
+        vec3 p = vShadow.xyz / vShadow.w * 0.5 + 0.5;
+        if (p.x < 0.0 || p.x > 1.0 || p.y < 0.0 || p.y > 1.0 || p.z > 1.0) return 1.0;
+        float bias = 0.0004 + 0.0016 * (1.0 - ndl);
+        float sum = 0.0;
+        for (int x = -1; x <= 1; x++) {
+          for (int y = -1; y <= 1; y++) {
+            vec2 o = vec2(float(x), float(y)) * uShadowTexel * 1.25;
+            float d = unpackDepth(texture2D(uShadowMap, p.xy + o));
+            sum += (p.z - bias > d) ? 0.0 : 1.0;
+          }
+        }
+        return sum / 9.0;
+      }
+
+      vec3 perturb(vec3 N, float h) {
+      #ifdef HAS_DERIV
+        vec3 dpdx = dFdx(vPos);
+        vec3 dpdy = dFdy(vPos);
+        float dhx = dFdx(h);
+        float dhy = dFdy(h);
+        vec3 r1 = cross(dpdy, N);
+        vec3 r2 = cross(N, dpdx);
+        float det = dot(dpdx, r1);
+        vec3 g = sign(det) * (dhx * r1 + dhy * r2);
+        vec3 nb = abs(det) * N - g;
+        float l = length(nb);
+        return l > 1e-10 ? nb / l : N;
+      #else
+        return N;
+      #endif
+      }
+
+      void main() {
+        int m = int(vMat + 0.5);
+        vec3 Ng = normalize(vNorm);
+        if (!gl_FrontFacing && m != 16) Ng = -Ng;
+        vec3 N = Ng;
+        vec3 V = normalize(uCamPos - vPos);
+        vec3 L = normalize(uSunDir);
+        float dist = length(uCamPos - vPos);
+        float detail = 1.0 - smoothstep(22.0, 70.0, dist);
+
+        vec3 base = vCol;
+        float rough = 0.8;
+        float f0 = 0.04;
+        float metal = 0.0;
+        float emissive = 0.0;
+        float h = 0.0;
+        float ao = 1.0;
+        float trans = 0.0;
+        bool isGlass = false;
+        bool isWater = false;
+
+        if (m == 1) {
+          // WF-01 Blackbutt vertical weatherboard, 120 x 18 rough sawn, Cutek oil
+          vec3 warm = vec3(0.62, 0.42, 0.25);
+          vec3 grey = vec3(0.55, 0.53, 0.50);
+          base = mix(warm, grey, uTimberGrey);
+          float bi = floor(vUV.x * 8.333);
+          float bf = fract(vUV.x * 8.333);
+          float var = hash(vec2(bi, 3.1));
+          float groove = smoothstep(0.0, 0.07, bf) * smoothstep(1.0, 0.93, bf);
+          groove = mix(0.92, groove, detail);
+          float grain = fbm(vec2(vUV.x * 45.0 + var * 10.0, vUV.y * 1.8 + var * 7.0));
+          float streak = noise(vec2(vUV.x * 110.0, vUV.y * 0.5 + var * 13.0));
+          base *= 0.80 + 0.32 * var;
+          base *= 0.86 + 0.24 * grain;
+          base = mix(base, base * 0.78, smoothstep(0.62, 0.92, streak) * 0.45 * detail);
+          base *= 0.62 + 0.38 * groove;
+          h = groove * 0.006 + grain * 0.0015 * detail;
+          rough = 0.74;
+          f0 = 0.035;
+        } else if (m == 2) {
+          // RF-01 Lysaght Custom Orb Zincalume (76 mm pitch corrugation)
+          float aa = 1.0 - smoothstep(4.0, 14.0, dist);
+        #ifdef HAS_DERIV
+          aa = min(aa, clamp(1.6 - fwidth(vUV.x * 82.67) * 0.9, 0.0, 1.0));
+        #endif
+          float prof = sin(vUV.x * 82.67);
+          base = vec3(0.55, 0.58, 0.61) * (0.92 + 0.10 * noise(vPos.xz * 0.5 + vPos.y));
+          base *= 0.97 + 0.03 * prof * aa;
+          h = prof * 0.009 * aa;
+          rough = 0.38;
+          f0 = 0.42;
+          metal = 0.75;
+        } else if (m == 3) {
+          // WF-02 Reclaimed brick with light lime wash (230 x 76 + 10 mm joints)
+          vec2 bu = vec2(vUV.x / 0.24, vUV.y / 0.086);
+          float row = floor(bu.y);
+          bu.x += mod(row, 2.0) * 0.5;
+          vec2 cell = floor(bu);
+          vec2 f = fract(bu);
+          float mx = smoothstep(0.0, 0.045, f.x) * smoothstep(1.0, 0.955, f.x);
+          float my = smoothstep(0.0, 0.12, f.y) * smoothstep(1.0, 0.88, f.y);
+          float brick = mx * my;
+          float t = hash(cell);
+          vec3 bc = mix(vec3(0.60, 0.38, 0.28), vec3(0.78, 0.60, 0.47), t);
+          bc = mix(bc, vec3(0.46, 0.33, 0.27), step(0.88, hash(cell + 7.0)) * 0.6);
+          float wash = smoothstep(0.25, 0.78, fbm(vUV * 2.6 + cell * 0.03));
+          bc = mix(bc, vec3(0.91, 0.89, 0.84), 0.42 + 0.42 * wash);
+          vec3 mort = vec3(0.87, 0.85, 0.80);
+          base = mix(mort, bc, mix(0.92, brick, detail));
+          base *= 0.94 + 0.1 * noise(vUV * 18.0) * detail;
+          h = brick * 0.007 * detail + fbm(vUV * 30.0) * 0.0015 * detail;
+          rough = 0.93;
+          f0 = 0.03;
+        } else if (m == 4) {
+          // FF-01 Rhone Limestone Reclaimed — 500 mm courses x free length
+          float row = floor(vUV.y / 0.5);
+          float off = hash(vec2(row, 1.7)) * 2.0;
+          float len = 0.6 + 0.5 * hash(vec2(row, 4.2));
+          float cx = (vUV.x + off) / len;
+          float ci = floor(cx);
+          float fx = fract(cx);
+          float fy = fract(vUV.y / 0.5);
+          float jw = 0.012 / len;
+          float jx = smoothstep(0.0, jw, fx) * smoothstep(1.0, 1.0 - jw, fx);
+          float jy = smoothstep(0.0, 0.024, fy) * smoothstep(1.0, 0.976, fy);
+          float j = jx * jy;
+          float t = hash(vec2(ci, row));
+          vec3 st = mix(vec3(0.74, 0.70, 0.62), vec3(0.84, 0.80, 0.72), t);
+          st *= 0.92 + 0.12 * fbm(vUV * 3.5 + t * 10.0);
+          st *= 1.0 - 0.12 * smoothstep(0.72, 0.95, noise(vUV * 40.0)) * detail;
+          base = mix(vec3(0.60, 0.58, 0.53), st, mix(0.97, j, detail));
+          h = j * 0.004 * detail;
+          rough = 0.80;
+          f0 = 0.04;
+        } else if (m == 5) {
+          isGlass = true;
+        } else if (m == 6) {
+          // Lawn near the house, drying to golden pasture beyond
+          float n1 = fbm(vPos.xz * 0.035);
+          float n2 = noise(vPos.xz * 0.6);
+          float n3 = noise(vPos.xz * 3.1);
+          float r = length(vPos.xz - vec2(0.0, 3.0));
+          float lawn = 1.0 - smoothstep(22.0, 36.0, r + (n1 - 0.5) * 14.0);
+          vec3 lawnC = mix(vec3(0.25, 0.33, 0.15), vec3(0.33, 0.39, 0.19), n2);
+          lawnC *= 1.0 + 0.04 * sin(vPos.x * 1.25) * detail;
+          vec3 past = mix(vec3(0.46, 0.49, 0.25), vec3(0.64, 0.59, 0.35), smoothstep(0.3, 0.72, n1));
+          past = mix(past, vec3(0.34, 0.42, 0.19), smoothstep(0.55, 0.85, n2) * 0.55);
+          base = mix(past, lawnC, lawn);
+          // Muddy / reedy dam bank
+          float dd = length((vPos.xz - vec2(30.0, -18.0)) / vec2(10.0, 8.0));
+          base = mix(base, vec3(0.42, 0.37, 0.27), (1.0 - smoothstep(0.95, 1.25, dd)) * 0.8);
+          base *= 0.88 + 0.22 * n3 * detail + 0.06 * (1.0 - detail);
+          h = n3 * 0.03 * detail;
+          rough = 0.96;
+          f0 = 0.02;
+        } else if (m == 7) {
+          // Photovoltaic panels
+          float gx = smoothstep(0.02, 0.04, fract(vUV.x * 6.0));
+          float gy = smoothstep(0.02, 0.04, fract(vUV.y * 3.5));
+          float cell = smoothstep(0.03, 0.06, fract(vUV.x * 36.0)) * smoothstep(0.03, 0.06, fract(vUV.y * 21.0));
+          base = mix(vec3(0.62, 0.64, 0.66), vec3(0.03, 0.05, 0.10) * (0.85 + 0.3 * cell), gx * gy);
+          rough = 0.15;
+          f0 = 0.08;
+        } else if (m == 8) {
+          // Unsealed gravel driveway
+          float n = noise(vPos.xz * 2.0) * 0.5 + noise(vPos.xz * 9.0) * 0.3 * detail + hash(floor(vPos.xz * 40.0)) * 0.2 * detail;
+          base = vec3(0.71, 0.67, 0.59) * (0.82 + 0.32 * n);
+          float rut = smoothstep(0.35, 0.0, abs(fract(vUV.y * 0.5) - 0.5));
+          h = n * 0.012 * detail;
+          rough = 0.95;
+          f0 = 0.02;
+        } else if (m == 9) {
+          // WS-05 sandstone log retaining walls
+          float bx = fract(vUV.x / 1.2 + floor(vUV.y / 0.45) * 0.37);
+          float by = fract(vUV.y / 0.45);
+          float seam = smoothstep(0.0, 0.02, bx) * smoothstep(1.0, 0.98, bx) * smoothstep(0.0, 0.05, by) * smoothstep(1.0, 0.95, by);
+          float strata = 0.5 + 0.5 * sin(vUV.y * 46.0 + fbm(vUV * 3.0) * 6.0);
+          vec3 sand = mix(vec3(0.70, 0.57, 0.40), vec3(0.82, 0.71, 0.53), strata * 0.6 + 0.2 * fbm(vUV * 5.0));
+          base = mix(vec3(0.42, 0.36, 0.28), sand, mix(0.95, seam, detail));
+          h = seam * 0.01 * detail + strata * 0.002 * detail;
+          rough = 0.93;
+          f0 = 0.03;
+        } else if (m == 10) {
+          // Eucalypt / shrub foliage clumps
+          float n = noise(vPos.xz * 2.2 + vPos.y * 1.7);
+          float n2 = noise(vPos.xy * 7.0 + vPos.z * 3.0);
+          base = vCol * (0.72 + 0.5 * n);
+          base = mix(base, base * vec3(1.15, 1.10, 0.85), smoothstep(0.6, 0.92, n2) * 0.5);
+          h = (n2 - 0.5) * 0.10 * detail + n * 0.06;
+          ao = 0.55 + 0.45 * clamp(Ng.y * 0.5 + 0.5, 0.0, 1.0);
+          trans = 0.45;
+          rough = 0.85;
+          f0 = 0.03;
+        } else if (m == 11) {
+          isWater = true;
+          vec2 w = vPos.xz;
+          h = (sin(w.x * 1.7 + uTime * 1.1) + sin(w.y * 2.3 - uTime * 0.9) + 0.5 * sin((w.x + w.y) * 3.7 + uTime * 1.7)) * 0.012;
+        } else if (m == 12) {
+          // Rough-sawn hardwood posts / beams / furniture
+          vec3 warm = vCol;
+          vec3 grey = vec3(0.52, 0.50, 0.47) * (dot(vCol, vec3(0.333)) / 0.38);
+          base = mix(warm, grey, uTimberGrey);
+          float g = fbm(vUV * vec2(4.0, 38.0)) * 0.6 + fbm(vUV * vec2(38.0, 4.0)) * 0.4;
+          base *= 0.82 + 0.3 * g;
+          h = g * 0.002 * detail;
+          rough = 0.78;
+        } else if (m == 13) {
+          // Smooth / spotted gum bark
+          float p = noise(vUV * vec2(3.0, 1.4));
+          float p2 = noise(vUV * vec2(9.0, 3.0) + 4.0);
+          base = vCol * (0.85 + 0.25 * p);
+          base = mix(base, base * vec3(0.78, 0.80, 0.88), smoothstep(0.45, 0.6, p2) * 0.6);
+          h = p2 * 0.01 * detail;
+          rough = 0.9;
+        } else if (m == 14) {
+          // Painted FC / burnished concrete / soil
+          base = vCol * (0.95 + 0.08 * noise(vPos.xz * 2.0 + vPos.y * 3.0));
+          rough = 0.75;
+        } else if (m == 15) {
+          // Zincalume trims, gutters, downpipes, flashings
+          base = vCol;
+          rough = 0.35;
+          f0 = 0.5;
+          metal = 0.7;
+        } else if (m == 16) {
+          // Grass blades & fern fronds (darker at the base)
+          base = vCol * (0.55 + 0.6 * vUV.y);
+          ao = 0.6 + 0.4 * vUV.y;
+          trans = 0.5;
+          rough = 0.85;
+        } else if (m == 17) {
+          // Dragon scales
+          vec2 su = vUV * 9.0;
+          su.x += mod(floor(su.y), 2.0) * 0.5;
+          vec2 sf = fract(su) - 0.5;
+          float sc = smoothstep(0.5, 0.15, length(sf));
+          base = vCol * (0.75 + 0.35 * sc);
+          h = sc * 0.012;
+          rough = 0.45;
+          f0 = 0.12;
+        } else if (m == 18) {
+          base = vec3(1.0, 0.82, 0.55);
+          emissive = 0.35 + uNightGlow * 7.0;
+          rough = 0.5;
+        } else if (m == 19) {
+          base = vCol * (0.8 + 0.3 * fbm(vPos.xz * 0.03));
+          rough = 1.0;
+        } else {
+          base = vCol * (0.96 + 0.06 * noise(vPos.xz * 3.0 + vPos.y * 2.0));
+        }
+
+        N = perturb(N, h);
+        if (dot(N, V) < 0.0 && m != 16) N = normalize(N + V * (0.01 - dot(N, V)));
+
+        float NdotL = max(dot(N, L), 0.0);
+        float ndlG = max(dot(Ng, L), 0.0);
+        float sh = shadowFactor(ndlG);
+        if (m == 16) { NdotL = 0.35 + 0.65 * max(dot(Ng, L), 0.0); }
+
+        vec3 R = reflect(-V, N);
+        vec3 sunC = uSunColor * 2.1;
+        vec3 skyAvg = mix(uSkyHorizon, uSkyTop, 0.45);
+        vec3 ambient = mix(uGroundAmbient, skyAvg, 0.5 + 0.5 * N.y) * (0.72 + 0.28 * sh);
+
+        // Contact darkening for walls near the ground
+        float groundAO = mix(0.62, 1.0, smoothstep(-0.3, 1.2, vPos.y));
+        ao *= mix(1.0, groundAO, 1.0 - abs(Ng.y));
+        // Soffits / undersides receive less sky
+        ao *= mix(1.0, 0.7, clamp(-Ng.y, 0.0, 1.0));
+
+        vec3 color;
+        if (isGlass) {
+          float fres = 0.04 + 0.96 * pow(1.0 - max(dot(N, V), 0.0), 5.0);
+          vec3 refl = skyColor(R);
+          if (R.y < 0.0) refl = mix(refl, uGroundAmbient * 0.6, 0.5);
+          vec3 interior = vec3(0.020, 0.018, 0.016) * (0.6 + 0.8 * noise(vPos.xz * 0.8 + vPos.y));
+          interior = mix(interior, vec3(1.0, 0.62, 0.30) * (0.32 + 0.12 * noise(vPos.xz * 1.3)) * (0.7 + 0.3 * smoothstep(-0.2, 1.6, vPos.y)), uNightGlow * 0.9);
+          float k = clamp(fres * 0.9 + 0.12, 0.0, 1.0);
+          color = mix(interior, refl, k * (1.0 - uNightGlow * 0.6));
+          vec3 Hg = normalize(L + V);
+          color += sunC * pow(max(dot(N, Hg), 0.0), 600.0) * 4.0 * sh;
+        } else if (isWater) {
+          float fres = 0.02 + 0.98 * pow(1.0 - max(dot(N, V), 0.0), 5.0);
+          vec3 refl = skyColor(R);
+          vec3 deep = vec3(0.020, 0.045, 0.040);
+          color = mix(deep + deep * sunC * 0.4 * sh, refl, clamp(fres * 1.1 + 0.08, 0.0, 1.0));
+          vec3 Hw = normalize(L + V);
+          color += sunC * pow(max(dot(N, Hw), 0.0), 400.0) * 3.0 * sh;
+        } else {
+          vec3 baseL = pow(max(base, 0.0), vec3(2.2));
+          vec3 H = normalize(L + V);
+          float shin = mix(6.0, 220.0, pow(1.0 - rough, 1.5));
+          float specD = pow(max(dot(N, H), 0.0), shin) * (shin + 8.0) / 25.13;
+          float fresH = f0 + (1.0 - f0) * pow(1.0 - max(dot(H, V), 0.0), 5.0);
+          vec3 specTint = mix(vec3(1.0), baseL / max(max(baseL.r, baseL.g), max(baseL.b, 0.001)), metal);
+          vec3 diffuse = baseL * (1.0 - metal * 0.55);
+          color = diffuse * (sunC * NdotL * sh + ambient * ao);
+          color += sunC * specTint * specD * fresH * NdotL * sh * (1.0 - rough * 0.6);
+          float fresV = f0 + (1.0 - f0) * pow(1.0 - max(dot(N, V), 0.0), 5.0);
+          color += skyColor(R) * specTint * fresV * pow(1.0 - rough, 2.0) * ao * 0.75;
+          color += baseL * sunC * trans * pow(max(dot(V, -L), 0.0), 4.0) * sh * 0.7;
+          color += baseL * emissive;
+        }
+
+        // Aerial perspective (Watagan valley haze)
+        vec3 vd = normalize(vPos - uCamPos);
+        float fogA = 1.0 - exp(-max(dist - 30.0, 0.0) * 0.0042);
+        vec3 fogC = skyColor(normalize(vec3(vd.x, max(vd.y, 0.02), vd.z)));
+        color = mix(color, fogC, fogA);
+
+        gl_FragColor = vec4(tonemap(color), 1.0);
+      }
+    `;
+
+    const skyVs = `
+      attribute vec3 aPos;
+      uniform mat4 uVP;
+      uniform vec3 uCamPos;
+      varying vec3 vDir;
+      void main() {
+        vDir = aPos;
+        vec4 p = uVP * vec4(uCamPos + aPos * 500.0, 1.0);
+        gl_Position = vec4(p.xy, 0.0, p.w);
+      }
+    `;
+    const skyFs = `
+      precision highp float;
+      ${GLSL_COMMON}
+      uniform float uNightGlow;
+      varying vec3 vDir;
+      void main() {
+        vec3 d = normalize(vDir);
+        vec3 c = skyColor(d);
+        vec3 sd = normalize(uSunDir);
+        float mu = dot(d, sd);
+        // Sun disc
+        c += uSunColor * smoothstep(0.99955, 0.99975, mu) * 18.0 * (1.0 - uNightGlow * 0.8);
+        // Soft fair-weather cumulus
+        if (d.y > 0.0) {
+          vec2 cp = d.xz / (d.y + 0.12) * 1.6 + vec2(uTime * 0.006, uTime * 0.002);
+          float cl = smoothstep(0.52, 0.82, fbm(cp));
+          float lit = 0.75 + 0.35 * max(dot(normalize(vec3(d.x, 0.2, d.z)), sd), 0.0);
+          vec3 cc = mix(uSkyHorizon * 1.15, uSunColor * 0.9 + uSkyHorizon * 0.4, 0.45) * lit;
+          c = mix(c, cc, cl * smoothstep(0.0, 0.18, d.y) * 0.85);
+        }
+        // Twilight stars
+        float star = step(0.9985, hash(floor(d.xz / (d.y + 0.3) * 160.0)));
+        c += vec3(star) * uNightGlow * smoothstep(0.1, 0.4, d.y) * 0.6;
+        gl_FragColor = vec4(tonemap(c), 1.0);
+      }
+    `;
+
+    const shadowVs = `
+      attribute vec3 aPos;
+      uniform mat4 uLightVP;
+      uniform mat4 uModel;
+      void main() {
+        gl_Position = uLightVP * (uModel * vec4(aPos, 1.0));
+      }
+    `;
+    const shadowFs = `
+      precision highp float;
+      void main() {
+        vec4 enc = vec4(1.0, 255.0, 65025.0, 16581375.0) * gl_FragCoord.z;
+        enc = fract(enc);
+        enc -= enc.yzww * vec4(1.0 / 255.0, 1.0 / 255.0, 1.0 / 255.0, 0.0);
+        gl_FragColor = enc;
+      }
+    `;
+
+    function compile(type, src, label) {
+      const sh = gl.createShader(type);
+      gl.shaderSource(sh, src);
+      gl.compileShader(sh);
+      if (!gl.getShaderParameter(sh, gl.COMPILE_STATUS)) {
+        console.error('Shader compile error (' + label + '):', gl.getShaderInfoLog(sh));
+      }
+      return sh;
+    }
+    function makeProgram(vs, fs, label, attribs, uniforms) {
+      const p = gl.createProgram();
+      gl.attachShader(p, compile(gl.VERTEX_SHADER, vs, label + ' VS'));
+      gl.attachShader(p, compile(gl.FRAGMENT_SHADER, fs, label + ' FS'));
+      gl.linkProgram(p);
+      if (!gl.getProgramParameter(p, gl.LINK_STATUS)) {
+        console.error('Program link error (' + label + '):', gl.getProgramInfoLog(p));
+      }
+      const a = {}, u = {};
+      attribs.forEach(n => { a[n] = gl.getAttribLocation(p, n); });
+      uniforms.forEach(n => { u[n] = gl.getUniformLocation(p, n); });
+      return { prog: p, a, u };
+    }
+
+    const COMMON_U = ['uSunDir', 'uSunColor', 'uSkyTop', 'uSkyHorizon', 'uGroundAmbient', 'uExposure', 'uTime'];
+    const mainP = makeProgram(vsSource, fsSource, 'main',
+      ['aPos', 'aNorm', 'aCol', 'aUV', 'aMat'],
+      [...COMMON_U, 'uVP', 'uModel', 'uLightVP', 'uCamPos', 'uTimberGrey', 'uNightGlow', 'uShadowOn', 'uShadowTexel', 'uShadowMap']);
+    const skyP = makeProgram(skyVs, skyFs, 'sky', ['aPos'], [...COMMON_U, 'uVP', 'uCamPos', 'uNightGlow']);
+    const shadowP = makeProgram(shadowVs, shadowFs, 'shadow', ['aPos'], ['uLightVP', 'uModel']);
+
+    // -----------------------------------------------------------------------
+    // 3. Geometry builder
+    // -----------------------------------------------------------------------
+    function createMeshBuilder() {
+      const verts = []; // 12 floats per vertex: pos(3), norm(3), col(3), uv(2), mat(1)
+
+      function pushV(p, n, col, uv, mat) {
+        verts.push(p[0], p[1], p[2], n[0], n[1], n[2], col[0], col[1], col[2], uv[0], uv[1], mat);
+      }
+      function pushTri(p1, p2, p3, col, uv1, uv2, uv3, mat, customNorm) {
+        let n = customNorm;
+        if (!n) {
+          const ux = p2[0] - p1[0], uy = p2[1] - p1[1], uz = p2[2] - p1[2];
+          const vx = p3[0] - p1[0], vy = p3[1] - p1[1], vz = p3[2] - p1[2];
+          n = v3.norm([uy * vz - uz * vy, uz * vx - ux * vz, ux * vy - uy * vx]);
+        }
+        pushV(p1, n, col, uv1, mat);
+        pushV(p2, n, col, uv2, mat);
+        pushV(p3, n, col, uv3, mat);
+      }
+      function pushTriN(p1, p2, p3, n1, n2, n3, col, uv1, uv2, uv3, mat) {
+        pushV(p1, n1, col, uv1, mat);
+        pushV(p2, n2, col, uv2, mat);
+        pushV(p3, n3, col, uv3, mat);
+      }
+
+      function addQuad(p1, p2, p3, p4, col, mat = 0, uvScaleX = 1, uvScaleY = 1) {
+        const w = Math.hypot(p2[0] - p1[0], p2[1] - p1[1], p2[2] - p1[2]) * uvScaleX;
+        const h = Math.hypot(p4[0] - p1[0], p4[1] - p1[1], p4[2] - p1[2]) * uvScaleY;
+        pushTri(p1, p2, p3, col, [0, 0], [w, 0], [w, h], mat);
+        pushTri(p1, p3, p4, col, [0, 0], [w, h], [0, h], mat);
+      }
+
+      // Oriented box: centre c, right-handed unit axes ax, ay, az, sizes sx, sy, sz
+      function addOBox(c, ax, ay, az, sx, sy, sz, col, mat = 0) {
+        const P = (lx, ly, lz) => [
+          c[0] + ax[0] * lx + ay[0] * ly + az[0] * lz,
+          c[1] + ax[1] * lx + ay[1] * ly + az[1] * lz,
+          c[2] + ax[2] * lx + ay[2] * ly + az[2] * lz,
+        ];
+        const x0 = -sx / 2, x1 = sx / 2, y0 = -sy / 2, y1 = sy / 2, z0 = -sz / 2, z1 = sz / 2;
+        addQuad(P(x0, y0, z1), P(x1, y0, z1), P(x1, y1, z1), P(x0, y1, z1), col, mat);
+        addQuad(P(x1, y0, z0), P(x0, y0, z0), P(x0, y1, z0), P(x1, y1, z0), col, mat);
+        addQuad(P(x1, y0, z1), P(x1, y0, z0), P(x1, y1, z0), P(x1, y1, z1), col, mat);
+        addQuad(P(x0, y0, z0), P(x0, y0, z1), P(x0, y1, z1), P(x0, y1, z0), col, mat);
+        addQuad(P(x0, y1, z1), P(x1, y1, z1), P(x1, y1, z0), P(x0, y1, z0), col, mat);
+        addQuad(P(x0, y0, z0), P(x1, y0, z0), P(x1, y0, z1), P(x0, y0, z1), col, mat);
+      }
+      function addBox(cx, cy, cz, sx, sy, sz, col, mat = 0) {
+        addOBox([cx, cy, cz], [1, 0, 0], [0, 1, 0], [0, 0, 1], sx, sy, sz, col, mat);
+      }
+      function addBoxRotY(cx, cy, cz, sx, sy, sz, ang, col, mat = 0) {
+        const c = Math.cos(ang), s = Math.sin(ang);
+        addOBox([cx, cy, cz], [c, 0, -s], [0, 1, 0], [s, 0, c], sx, sy, sz, col, mat);
+      }
+      function frameFor(d) {
+        const up = Math.abs(d[1]) > 0.95 ? [1, 0, 0] : [0, 1, 0];
+        const side = v3.norm(v3.cross(up, d));
+        const up2 = v3.cross(d, side);
+        return { side, up2 };
+      }
+      // Box spanning from point a to point b (w across, h "up")
+      function addBeam(a, b, w, h, col, mat = 0) {
+        const dv = v3.sub(b, a);
+        const L = v3.len(dv);
+        const d = v3.scale(dv, 1 / L);
+        const { side, up2 } = frameFor(d);
+        addOBox(v3.lerp(a, b, 0.5), side, up2, d, w, h, L, col, mat);
+      }
+      // Tapered cylinder with smooth normals; optional partial sweep (t0..t1)
+      function addCylinder(a, b, r0, r1, segs, col, mat = 0, opts = {}) {
+        const t0 = opts.t0 !== undefined ? opts.t0 : 0;
+        const t1 = opts.t1 !== undefined ? opts.t1 : Math.PI * 2;
+        const dv = v3.sub(b, a);
+        const L = v3.len(dv);
+        const d = v3.scale(dv, 1 / L);
+        const { side, up2 } = frameFor(d);
+        const dir = (th) => v3.add(v3.scale(side, Math.cos(th)), v3.scale(up2, Math.sin(th)));
+        for (let i = 0; i < segs; i++) {
+          const th0 = t0 + (t1 - t0) * (i / segs);
+          const th1 = t0 + (t1 - t0) * ((i + 1) / segs);
+          const d0 = dir(th0), d1 = dir(th1);
+          const p00 = v3.add(a, v3.scale(d0, r0)), p01 = v3.add(a, v3.scale(d1, r0));
+          const p10 = v3.add(b, v3.scale(d0, r1)), p11 = v3.add(b, v3.scale(d1, r1));
+          const u0 = th0 * r0, u1 = th1 * r0;
+          pushTriN(p00, p01, p11, d0, d1, d1, col, [u0, 0], [u1, 0], [u1, L], mat);
+          pushTriN(p00, p11, p10, d0, d1, d0, col, [u0, 0], [u1, L], [u0, L], mat);
+          if (opts.doubleSided) {
+            const n0 = v3.scale(d0, -1), n1 = v3.scale(d1, -1);
+            pushTriN(p00, p11, p01, n0, n1, n1, col, [u0, 0], [u1, L], [u1, 0], mat);
+            pushTriN(p00, p10, p11, n0, n0, n1, col, [u0, 0], [u0, L], [u1, L], mat);
+          }
+          if (opts.cap) {
+            pushTri(b, p10, p11, col, [0, 0], [r1, 0], [0, r1], mat, d);
+          }
+        }
+      }
+      // Lumpy ellipsoid (foliage, hedges, shrubs)
+      function addBlob(c, rx, ry, rz, col, mat, rng, rings = 6, segs = 9, lump = 0.22) {
+        const grid = [];
+        for (let i = 0; i <= rings; i++) {
+          const row = [];
+          for (let j = 0; j <= segs; j++) {
+            if (j === segs) { row.push(row[0]); continue; }
+            const phi = (i / rings) * Math.PI;
+            const th = (j / segs) * Math.PI * 2;
+            const dir = [Math.sin(phi) * Math.cos(th), Math.cos(phi), Math.sin(phi) * Math.sin(th)];
+            const k = (i === 0 || i === rings) ? 1 : 1 + (rng() - 0.5) * 2 * lump;
+            const p = [c[0] + dir[0] * rx * k, c[1] + dir[1] * ry * k, c[2] + dir[2] * rz * k];
+            const n = v3.norm([dir[0] / rx, dir[1] / ry, dir[2] / rz]);
+            row.push({ p, n, uv: [th * rx, phi * ry] });
+          }
+          if (i === 0 || i === rings) {
+            const first = row[0];
+            for (let j = 1; j <= segs; j++) row[j] = first;
+          }
+          grid.push(row);
+        }
+        for (let i = 0; i < rings; i++) {
+          for (let j = 0; j < segs; j++) {
+            const a = grid[i][j], b = grid[i][j + 1], cc = grid[i + 1][j], d = grid[i + 1][j + 1];
+            if (i !== 0) pushTriN(a.p, b.p, cc.p, a.n, b.n, cc.n, col, a.uv, b.uv, cc.uv, mat);
+            if (i !== rings - 1) pushTriN(b.p, d.p, cc.p, b.n, d.n, cc.n, col, b.uv, d.uv, cc.uv, mat);
+            if (i === 0) pushTriN(a.p, d.p, cc.p, a.n, d.n, cc.n, col, a.uv, d.uv, cc.uv, mat);
+          }
+        }
+      }
+
+      // Gable roof along X (ridge runs East-West)
+      function addGableRoofEW(cx, zCenter, lengthX, spanZ, wallTopY, ridgeY, overhangX, overhangZ, roofCol, wallCol) {
+        const halfZ = spanZ / 2;
+        const slope = (ridgeY - wallTopY) / halfZ;
+        const outerEaveY = wallTopY - overhangZ * slope;
+        const x0 = cx - lengthX / 2 - overhangX;
+        const x1 = cx + lengthX / 2 + overhangX;
+        const z0 = zCenter - halfZ - overhangZ;
+        const z1 = zCenter + halfZ + overhangZ;
+        const t = 0.14;
+        const SOFFIT = [0.86, 0.85, 0.82];
+        const TRIM = [0.72, 0.75, 0.78];
+
+        addQuad([x1, outerEaveY + t, z0], [x0, outerEaveY + t, z0], [x0, ridgeY + t, zCenter], [x1, ridgeY + t, zCenter], roofCol, 2);
+        addQuad([x0, outerEaveY, z0], [x1, outerEaveY, z0], [x1, ridgeY, zCenter], [x0, ridgeY, zCenter], SOFFIT, 14);
+        addQuad([x0, outerEaveY + t, z1], [x1, outerEaveY + t, z1], [x1, ridgeY + t, zCenter], [x0, ridgeY + t, zCenter], roofCol, 2);
+        addQuad([x1, outerEaveY, z1], [x0, outerEaveY, z1], [x0, ridgeY, zCenter], [x1, ridgeY, zCenter], SOFFIT, 14);
+
+        // Fascia + EG-01 150 mm half-round gutters
+        addBox(cx, outerEaveY + t * 0.5, z0, lengthX + overhangX * 2, t + 0.06, 0.04, SOFFIT, 14);
+        addBox(cx, outerEaveY + t * 0.5, z1, lengthX + overhangX * 2, t + 0.06, 0.04, SOFFIT, 14);
+        addCylinder([x0, outerEaveY + 0.1, z0 - 0.095], [x1, outerEaveY + 0.1, z0 - 0.095], 0.075, 0.075, 8, TRIM, 15, { t0: Math.PI, t1: Math.PI * 2, doubleSided: true });
+        addCylinder([x0, outerEaveY + 0.1, z1 + 0.095], [x1, outerEaveY + 0.1, z1 + 0.095], 0.075, 0.075, 8, TRIM, 15, { t0: Math.PI, t1: Math.PI * 2, doubleSided: true });
+
+        // Barge flashings on the rakes
+        [x0 - 0.02, x1 + 0.02].forEach(bx => {
+          addBeam([bx, outerEaveY + t * 0.4, z0 - 0.02], [bx, ridgeY + t * 0.6, zCenter], 0.05, 0.24, TRIM, 15);
+          addBeam([bx, outerEaveY + t * 0.4, z1 + 0.02], [bx, ridgeY + t * 0.6, zCenter], 0.05, 0.24, TRIM, 15);
+        });
+
+        // Roll-top ridge capping (RF-03)
+        addCylinder([x0 - 0.04, ridgeY + t + 0.02, zCenter], [x1 + 0.04, ridgeY + t + 0.02, zCenter], 0.09, 0.09, 8, TRIM, 15, { t0: 0, t1: Math.PI });
+
+        const wx0 = cx - lengthX / 2, wx1 = cx + lengthX / 2;
+        const wz0 = zCenter - halfZ, wz1 = zCenter + halfZ;
+        const wallH = ridgeY - wallTopY;
+        if (wallCol) {
+          pushTri([wx1, wallTopY - 0.02, wz1], [wx1, wallTopY - 0.02, wz0], [wx1, ridgeY + 0.02, zCenter], wallCol, [0, 0], [spanZ, 0], [spanZ / 2, wallH], 1);
+          pushTri([wx0, wallTopY - 0.02, wz0], [wx0, wallTopY - 0.02, wz1], [wx0, ridgeY + 0.02, zCenter], wallCol, [0, 0], [spanZ, 0], [spanZ / 2, wallH], 1);
+        }
+      }
+
+      // Gable roof along Z (ridge runs North-South)
+      function addGableRoofNS(xCenter, cz, spanX, lengthZ, wallTopY, ridgeY, overhangX, overhangZ, roofCol, wallCol) {
+        const halfX = spanX / 2;
+        const slope = (ridgeY - wallTopY) / halfX;
+        const outerEaveY = wallTopY - overhangX * slope;
+        const x0 = xCenter - halfX - overhangX;
+        const x1 = xCenter + halfX + overhangX;
+        const z0 = cz - lengthZ / 2 - overhangZ;
+        const z1 = cz + lengthZ / 2 + overhangZ;
+        const t = 0.14;
+        const SOFFIT = [0.86, 0.85, 0.82];
+        const TRIM = [0.72, 0.75, 0.78];
+
+        addQuad([x0, outerEaveY + t, z0], [x0, outerEaveY + t, z1], [xCenter, ridgeY + t, z1], [xCenter, ridgeY + t, z0], roofCol, 2);
+        addQuad([x0, outerEaveY, z1], [x0, outerEaveY, z0], [xCenter, ridgeY, z0], [xCenter, ridgeY, z1], SOFFIT, 14);
+        addQuad([x1, outerEaveY + t, z1], [x1, outerEaveY + t, z0], [xCenter, ridgeY + t, z0], [xCenter, ridgeY + t, z1], roofCol, 2);
+        addQuad([x1, outerEaveY, z0], [x1, outerEaveY, z1], [xCenter, ridgeY, z1], [xCenter, ridgeY, z0], SOFFIT, 14);
+
+        addBox(x0, outerEaveY + t * 0.5, cz, 0.04, t + 0.06, lengthZ + overhangZ * 2, SOFFIT, 14);
+        addBox(x1, outerEaveY + t * 0.5, cz, 0.04, t + 0.06, lengthZ + overhangZ * 2, SOFFIT, 14);
+        addCylinder([x0 - 0.095, outerEaveY + 0.1, z0], [x0 - 0.095, outerEaveY + 0.1, z1], 0.075, 0.075, 8, TRIM, 15, { t0: Math.PI, t1: Math.PI * 2, doubleSided: true });
+        addCylinder([x1 + 0.095, outerEaveY + 0.1, z0], [x1 + 0.095, outerEaveY + 0.1, z1], 0.075, 0.075, 8, TRIM, 15, { t0: Math.PI, t1: Math.PI * 2, doubleSided: true });
+
+        [z0 - 0.02, z1 + 0.02].forEach(bz => {
+          addBeam([x0 - 0.02, outerEaveY + t * 0.4, bz], [xCenter, ridgeY + t * 0.6, bz], 0.05, 0.24, TRIM, 15);
+          addBeam([x1 + 0.02, outerEaveY + t * 0.4, bz], [xCenter, ridgeY + t * 0.6, bz], 0.05, 0.24, TRIM, 15);
+        });
+
+        addCylinder([xCenter, ridgeY + t + 0.02, z0 - 0.04], [xCenter, ridgeY + t + 0.02, z1 + 0.04], 0.09, 0.09, 8, TRIM, 15, { t0: 0, t1: Math.PI });
+
+        const wx0 = xCenter - halfX, wx1 = xCenter + halfX;
+        const wz0 = cz - lengthZ / 2, wz1 = cz + lengthZ / 2;
+        const wallH = ridgeY - wallTopY;
+        if (wallCol) {
+          pushTri([wx1, wallTopY - 0.02, wz0], [wx0, wallTopY - 0.02, wz0], [xCenter, ridgeY + 0.02, wz0], wallCol, [0, 0], [spanX, 0], [spanX / 2, wallH], 1);
+          pushTri([wx0, wallTopY - 0.02, wz1], [wx1, wallTopY - 0.02, wz1], [xCenter, ridgeY + 0.02, wz1], wallCol, [0, 0], [spanX, 0], [spanX / 2, wallH], 1);
+        }
+      }
+
+      // Window / door unit with recessed glass, frames, TR-05 Blackbutt architraves and sill flashing
+      function addWindow(cx, cy, cz, w, h, facing, panes = 3) {
+        const frameCol = [0.17, 0.16, 0.15];
+        const glassCol = [0.15, 0.2, 0.24];
+        const archCol = [0.58, 0.39, 0.22];
+        const TRIM = [0.72, 0.75, 0.78];
+        const t = 0.06;
+        const isNS = facing === 'N' || facing === 'S';
+        const sgn = (facing === 'N' || facing === 'W') ? -1 : 1;
+        const B = (u, v, n, su, sv, sn, col, mat) => {
+          if (isNS) addBox(cx + u, cy + v, cz + sgn * n, su, sv, sn, col, mat);
+          else addBox(cx + sgn * n, cy + v, cz + u, sn, sv, su, col, mat);
+        };
+        // Glass sits back in the reveal
+        B(0, 0, 0.035, w, h, 0.02, glassCol, 5);
+        // Frames
+        B(0, h / 2, 0.06, w + t, t, 0.06, frameCol, 0);
+        B(0, -h / 2, 0.06, w + t, t, 0.06, frameCol, 0);
+        B(-w / 2, 0, 0.06, t, h, 0.06, frameCol, 0);
+        B(w / 2, 0, 0.06, t, h, 0.06, frameCol, 0);
+        for (let i = 1; i < panes; i++) {
+          B(-w / 2 + (w * i) / panes, 0, 0.055, t * 0.7, h, 0.05, frameCol, 0);
+        }
+        B(0, h * 0.18, 0.055, w, t * 0.55, 0.05, frameCol, 0);
+        // Architraves
+        const aw = 0.09;
+        B(0, h / 2 + t / 2 + aw / 2, 0.08, w + t + aw * 2, aw, 0.1, archCol, 12);
+        B(-(w / 2 + t / 2 + aw / 2), 0, 0.08, aw, h + t, 0.1, archCol, 12);
+        B(w / 2 + t / 2 + aw / 2, 0, 0.08, aw, h + t, 0.1, archCol, 12);
+        // Sill flashing
+        B(0, -h / 2 - t / 2 - 0.02, 0.1, w + t + aw * 2 + 0.06, 0.04, 0.2, TRIM, 15);
+      }
+
+      function buildBuffer() {
+        const data = new Float32Array(verts);
+        const buf = gl.createBuffer();
+        gl.bindBuffer(gl.ARRAY_BUFFER, buf);
+        gl.bufferData(gl.ARRAY_BUFFER, data, gl.STATIC_DRAW);
+        return { buffer: buf, count: verts.length / 12 };
+      }
+
+      return { pushTri, pushTriN, addQuad, addOBox, addBox, addBoxRotY, addBeam, addCylinder, addBlob, addGableRoofEW, addGableRoofNS, addWindow, buildBuffer };
+    }
+
+    // -----------------------------------------------------------------------
+    // 4. Construct 91 Wilkinson Road to scale (1 unit = 1 m)
+    //    +X = East, +Z = South, -Z = North; Y = 0 is Main Pavilion FFL (RL 29.200)
+    // -----------------------------------------------------------------------
+    const mainMesh = createMeshBuilder();   // terrain + buildings (culled)
+    const roofMesh = createMeshBuilder();   // roofs (culled)
+    const treeMesh = createMeshBuilder();   // trees, shrubs, hedges (double-sided, cast shadows)
+    const grassMesh = createMeshBuilder();  // grass blades & fronds (double-sided, no shadow casting)
+
+    const BLACKBUTT = [0.57, 0.37, 0.20];
+    const ZINCALUME = [0.72, 0.75, 0.78];
+    const TRIM = [0.72, 0.75, 0.78];
+    const BRICK = [0.80, 0.75, 0.69];
+    const LIMESTONE = [0.82, 0.80, 0.74];
+    const TIMBER_POST = [0.55, 0.36, 0.20];
+    const SANDSTONE = [0.73, 0.63, 0.48];
+
+    // --- A. Terrain ---
+    const DAM = { x: 30.0, z: -18.0, rx: 10.0, rz: 8.0 };
+    function naturalBase(x, z) {
+      const slopeZ = (z - 2.0) * 0.048;
+      const roll = Math.sin(x * 0.035) * Math.cos(z * 0.03) * 1.4 + Math.sin((x + z) * 0.018) * 2.2;
+      const dist = Math.hypot(x, z);
+      const ang = Math.atan2(z, x);
+      const hills = 20.0 * smoothstep(40, 190, dist) * (0.55 + 0.45 * Math.sin(ang * 3.0 + 1.1)) * (0.8 + 0.2 * Math.sin(ang * 7.0 + 0.4));
+      return Math.max(-3.2, slopeZ + roll * 0.38 - 0.15) + hills;
+    }
+    const damLevel = naturalBase(DAM.x, DAM.z) - 0.45;
+    function naturalHeight(x, z) {
+      let hgt = naturalBase(x, z);
+      const r = Math.hypot((x - DAM.x) / DAM.rx, (z - DAM.z) / DAM.rz);
+      const ang = Math.atan2(z - DAM.z, x - DAM.x);
+      const rr = r / (1 + 0.12 * Math.sin(ang * 3 + 0.5) + 0.06 * Math.sin(ang * 5 + 1.3));
+      if (rr < 1.0) {
+        hgt = Math.min(hgt, damLevel - 1.4 * (1 - rr * rr));
+      } else {
+        hgt = Math.min(hgt, damLevel + (rr - 1.0) * DAM.rx * 0.35);
+      }
+      return hgt;
+    }
+    function terrainHeight(x, z) {
+      const nat = naturalHeight(x, z);
+      let pad;
+      if (z < -1.0) pad = -0.18;        // Main Pavilion / pergola level (RL 29.15)
+      else if (z < 12.8) pad = 0.35;    // East/West pavilions & courtyard (RL 29.60)
+      else pad = 0.82;                  // Garage / driveway (RL 30.05)
+      const dx = Math.max(0, Math.abs(x) - 17.5);
+      const dz = Math.max(0, -16.5 - z, z - 23.0);
+      const w = 1 - smoothstep(0, 7, Math.hypot(dx, dz));
+      return pad * w + nat * (1 - w);
+    }
+    function terrainNormal(x, z, e) {
+      const hx = terrainHeight(x + e, z) - terrainHeight(x - e, z);
+      const hz = terrainHeight(x, z + e) - terrainHeight(x, z - e);
+      return v3.norm([-hx, 2 * e, -hz]);
+    }
+    function addTerrainGrid(x0, z0, size, steps, lowerInside, skipRadius) {
+      const st = size / steps;
+      const H = [], Nn = [];
+      for (let i = 0; i <= steps; i++) {
+        H.push([]); Nn.push([]);
+        for (let j = 0; j <= steps; j++) {
+          const x = x0 + i * st, z = z0 + j * st;
+          let y = terrainHeight(x, z);
+          if (lowerInside && Math.abs(x) < lowerInside - 0.01 && Math.abs(z) < lowerInside - 0.01) y -= 1.6;
+          H[i].push(y);
+          Nn[i].push(terrainNormal(x, z, Math.max(0.6, st * 0.5)));
+        }
+      }
+      const C = [0.34, 0.44, 0.22];
+      for (let i = 0; i < steps; i++) {
+        for (let j = 0; j < steps; j++) {
+          const xa = x0 + i * st, xb = xa + st, za = z0 + j * st, zb = za + st;
+          if (lowerInside && Math.max(Math.abs(xa), Math.abs(xb)) < lowerInside - 0.01 && Math.max(Math.abs(za), Math.abs(zb)) < lowerInside - 0.01) continue;
+          if (skipRadius && Math.hypot((xa + xb) / 2, (za + zb) / 2) > skipRadius) continue;
+          const p00 = [xa, H[i][j], za], p10 = [xb, H[i + 1][j], za];
+          const p11 = [xb, H[i + 1][j + 1], zb], p01 = [xa, H[i][j + 1], zb];
+          mainMesh.pushTriN(p00, p01, p11, Nn[i][j], Nn[i][j + 1], Nn[i + 1][j + 1], C, [0, 0], [0, 1], [1, 1], 6);
+          mainMesh.pushTriN(p00, p11, p10, Nn[i][j], Nn[i + 1][j + 1], Nn[i + 1][j], C, [0, 0], [1, 1], [1, 0], 6);
+        }
+      }
+    }
+    addTerrainGrid(-60, -60, 120, 96, 0, 0);           // detailed inner terrain (1.25 m cells)
+    addTerrainGrid(-360, -360, 720, 72, 60, 355);      // coarse outer terrain (10 m cells)
+
+    // Distant Watagan ranges
+    {
+      const N = 120;
+      const ridge = (th) => 34 + 26 * (0.5 + 0.5 * Math.sin(3 * th + 0.7)) * (0.6 + 0.4 * Math.sin(7 * th + 1.3)) + 9 * Math.sin(13 * th + 2.0) + 4 * Math.sin(29 * th);
+      for (let i = 0; i < N; i++) {
+        const a0 = (i / N) * Math.PI * 2, a1 = ((i + 1) / N) * Math.PI * 2;
+        const I0 = [Math.cos(a0) * 330, 8, Math.sin(a0) * 330];
+        const I1 = [Math.cos(a1) * 330, 8, Math.sin(a1) * 330];
+        const R0 = [Math.cos(a0) * 420, ridge(a0) + 10, Math.sin(a0) * 420];
+        const R1 = [Math.cos(a1) * 420, ridge(a1) + 10, Math.sin(a1) * 420];
+        mainMesh.addQuad(I0, I1, R1, R0, [0.22, 0.30, 0.20], 19);
+      }
+    }
+
+    // --- B. Driveway & forecourt (RL 30.05 -> Y 0.85) ---
+    mainMesh.addBox(7.2, 0.86, 17.6, 15.8, 0.08, 8.6, [0.66, 0.63, 0.57], 8);
+    {
+      const pts = [];
+      const S = 60;
+      for (let i = 0; i <= S; i++) {
+        const s = (i / S) * 9.5;
+        pts.push([14.8 + s * 4.0, 17.6 + s * 1.5 + Math.sin(s * 0.35) * 1.2]);
+      }
+      const W = 4.0;
+      let acc = 0;
+      for (let i = 0; i < S; i++) {
+        const [xa, za] = pts[i], [xb, zb] = pts[i + 1];
+        const pa = pts[Math.max(0, i - 1)], pb = pts[Math.min(S, i + 2)];
+        const ta = v3.norm([xb - pa[0], 0, zb - pa[1]]);
+        const tb = v3.norm([pb[0] - xa, 0, pb[1] - za]);
+        const sa = [-ta[2], 0, ta[0]], sb = [-tb[2], 0, tb[0]];
+        const A0 = [xa + sa[0] * W / 2, 0, za + sa[2] * W / 2], B0 = [xa - sa[0] * W / 2, 0, za - sa[2] * W / 2];
+        const A1 = [xb + sb[0] * W / 2, 0, zb + sb[2] * W / 2], B1 = [xb - sb[0] * W / 2, 0, zb - sb[2] * W / 2];
+        [A0, B0, A1, B1].forEach(p => { p[1] = terrainHeight(p[0], p[2]) + 0.06; });
+        const segL = Math.hypot(xb - xa, zb - za);
+        const n = [0, 1, 0];
+        mainMesh.pushTriN(A0, A1, B1, n, n, n, [0.66, 0.63, 0.57], [0, acc], [0, acc + segL], [W, acc + segL], 8);
+        mainMesh.pushTriN(A0, B1, B0, n, n, n, [0.66, 0.63, 0.57], [0, acc], [W, acc + segL], [W, acc], 8);
+        acc += segL;
+      }
+    }
+
+    // --- C. Sandstone log retaining walls (WS-05) ---
+    mainMesh.addBox(0.0, 0.68, 12.7, 13.8, 0.72, 0.45, SANDSTONE, 9);
+    mainMesh.addBox(2.5, 1.05, 22.4, 24.0, 0.65, 0.55, SANDSTONE, 9);
+    mainMesh.addBox(-11.2, 0.16, 0.8, 7.6, 0.62, 0.42, SANDSTONE, 9);
+
+    // --- D. Main Pavilion (Lounge, Dining, Kitchen) ---
+    const mainZ = -4.40, mainDepth = 7.45, mainWallH = 3.25;
+    mainMesh.addBox(0.0, -0.10, mainZ, 23.0, 0.28, 8.0, LIMESTONE, 4);
+    mainMesh.addBox(0.0, mainWallH / 2, mainZ, 13.87, mainWallH, mainDepth, BLACKBUTT, 1);
+    mainMesh.addBox(0.0, 0.22, -8.18, 13.95, 0.45, 0.18, BRICK, 3);
+    mainMesh.addWindow(-4.2, 1.52, -8.13, 3.68, 2.45, 'N', 4);
+    mainMesh.addWindow(0.0, 1.48, -8.13, 3.80, 2.55, 'N', 4);
+    mainMesh.addWindow(4.2, 1.52, -8.13, 3.40, 2.45, 'N', 4);
+    // South wall clerestory facing the hall link roof
+    mainMesh.addWindow(-4.5, 2.9, -0.68, 2.6, 0.5, 'S', 3);
+    mainMesh.addWindow(4.5, 2.9, -0.68, 2.6, 0.5, 'S', 3);
+
+    // Covered terrace posts (West) & BBQ terrace posts (East) — TR-01 200 x 200 hardwood
+    [-11.0, 11.0].forEach(px => {
+      mainMesh.addBox(px, mainWallH / 2, -7.8, 0.2, mainWallH, 0.2, TIMBER_POST, 12);
+      mainMesh.addBox(px, mainWallH / 2, -1.0, 0.2, mainWallH, 0.2, TIMBER_POST, 12);
+      mainMesh.addBox(px, mainWallH - 0.12, -4.4, 0.1, 0.25, 7.0, TIMBER_POST, 12);
+    });
+    // BBQ island — CD131 & CD644: 3.55 m N-S x 1.20 m E-W, parallel to the kitchen wall
+    mainMesh.addBox(9.2, 0.46, -4.4, 1.20, 0.90, 3.55, LIMESTONE, 4);
+    mainMesh.addBox(9.2, 0.93, -4.4, 1.26, 0.06, 3.60, [0.85, 0.83, 0.78], 4);
+    mainMesh.addBox(9.1, 0.98, -5.25, 0.65, 0.10, 1.35, [0.22, 0.24, 0.26], 15);
+    mainMesh.addBox(9.1, 1.25, -5.55, 0.62, 0.45, 0.05, [0.30, 0.32, 0.34], 15);
+    mainMesh.addBox(9.15, 0.96, -3.15, 0.45, 0.04, 0.45, [0.58, 0.61, 0.64], 15);
+    mainMesh.addBox(9.78, 0.45, -4.4, 0.02, 0.6, 2.6, [0.40, 0.30, 0.20], 12);
+    // Kitchen breakfast bar under W02 (CD644)
+    mainMesh.addBox(4.2, 0.90, -8.45, 3.40, 0.08, 0.50, LIMESTONE, 4);
+    [3.2, 4.2, 5.2].forEach(sx => {
+      mainMesh.addCylinder([sx, 0.0, -8.95], [sx, 0.66, -8.95], 0.03, 0.03, 6, [0.2, 0.2, 0.2], 15);
+      mainMesh.addCylinder([sx, 0.66, -8.95], [sx, 0.72, -8.95], 0.19, 0.19, 10, [0.55, 0.38, 0.22], 12, { cap: true });
+    });
+
+    // Twin reclaimed limewashed brick chimneys (cap RL 36.190 -> Y 6.99)
+    [-6.95, 6.91].forEach(cx => {
+      mainMesh.addBox(cx, 1.65, mainZ, 1.55, 3.30, 2.15, BRICK, 3);
+      mainMesh.addBox(cx + (cx < 0 ? -0.76 : 0.76), 0.72, mainZ, 0.12, 0.95, 1.25, [0.12, 0.09, 0.07], 0);
+      // Stacked firewood in the store niche
+      for (let k = 0; k < 4; k++) {
+        mainMesh.addCylinder([cx + (cx < 0 ? -0.78 : 0.78), 0.35 + k * 0.17, mainZ - 0.55], [cx + (cx < 0 ? -0.78 : 0.78), 0.35 + k * 0.17, mainZ + 0.55], 0.08, 0.08, 6, [0.45, 0.32, 0.22], 13);
+      }
+      mainMesh.addBox(cx, 5.15, mainZ, 1.35, 3.70, 1.35, BRICK, 3);
+      mainMesh.addBox(cx, 6.62, mainZ, 1.47, 0.18, 1.47, BRICK, 3);
+      mainMesh.addBox(cx, 7.05, mainZ, 1.50, 0.12, 1.50, ZINCALUME, 15);
+      mainMesh.addCylinder([cx, 7.1, mainZ], [cx, 7.45, mainZ], 0.17, 0.17, 10, [0.42, 0.44, 0.46], 15);
+      mainMesh.addCylinder([cx, 7.45, mainZ], [cx, 7.58, mainZ], 0.26, 0.05, 10, [0.42, 0.44, 0.46], 15, { cap: true });
+    });
+
+    // Main Pavilion roof (31 deg, ridge RL 34.734 -> Y 5.534)
+    roofMesh.addGableRoofEW(0.0, mainZ, 22.8, mainDepth, mainWallH, 5.534, 0.45, 0.45, ZINCALUME, BLACKBUTT);
+
+    // --- E. Flat-roof link hall (FFL 29.650) ---
+    mainMesh.addBox(0.0, 1.95, 0.18, 14.0, 3.10, 1.85, BLACKBUTT, 1);
+    mainMesh.addWindow(-3.4, 1.80, 1.10, 3.2, 2.40, 'S', 4);
+    mainMesh.addWindow(1.8, 1.80, 1.10, 3.6, 2.40, 'S', 4);
+    roofMesh.addBox(0.0, 3.58, 0.18, 14.4, 0.24, 2.25, ZINCALUME, 2);
+    roofMesh.addBox(0.0, 3.58, 1.32, 14.4, 0.28, 0.04, [0.86, 0.85, 0.82], 14);
+
+    // --- F. North pergola & Rhone limestone terrace ---
+    mainMesh.addBox(0.0, -0.10, -11.9, 16.0, 0.22, 7.8, LIMESTONE, 4);
+    mainMesh.addBox(-10.4, 0.22, -8.8, 5.4, 0.65, 0.35, BRICK, 3);
+    mainMesh.addBox(10.4, 0.22, -8.8, 5.4, 0.65, 0.35, BRICK, 3);
+    mainMesh.addBox(-10.4, 0.56, -8.8, 5.5, 0.05, 0.42, LIMESTONE, 4);
+    mainMesh.addBox(10.4, 0.56, -8.8, 5.5, 0.05, 0.42, LIMESTONE, 4);
+    const pergolaPostXs = [-7.1, -2.4, 2.4, 7.1];
+    const pergolaPostZs = [-11.8, -15.3];
+    pergolaPostXs.forEach(px => {
+      pergolaPostZs.forEach(pz => {
+        mainMesh.addBox(px, 1.48, pz, 0.20, 3.05, 0.20, TIMBER_POST, 12);
+        mainMesh.addBox(px, 0.04, pz, 0.26, 0.08, 0.26, [0.35, 0.36, 0.37], 15);
+      });
+    });
+    [-8.3, -11.8, -15.3].forEach(bz => {
+      mainMesh.addBox(0.0, 3.02, bz, 15.4, 0.25, 0.075, TIMBER_POST, 12);
+    });
+    for (let rx = -7.2; rx <= 7.21; rx += 0.60) {
+      mainMesh.addBox(rx, 3.235, -11.8, 0.045, 0.18, 7.8, TIMBER_POST, 12);
+    }
+    // Outdoor dining setting with eight chairs
+    const TABLE = [0.56, 0.40, 0.25];
+    mainMesh.addBox(3.4, 0.74, -12.6, 2.8, 0.06, 1.1, TABLE, 12);
+    mainMesh.addBox(2.15, 0.36, -12.6, 0.08, 0.72, 0.9, TABLE, 12);
+    mainMesh.addBox(4.65, 0.36, -12.6, 0.08, 0.72, 0.9, TABLE, 12);
+    const chair = (x, z, ang) => {
+      const c = Math.cos(ang), s = Math.sin(ang);
+      mainMesh.addBoxRotY(x, 0.45, z, 0.48, 0.05, 0.46, ang, [0.30, 0.29, 0.27], 0);
+      mainMesh.addBoxRotY(x - s * 0.22, 0.7, z - c * 0.22, 0.48, 0.45, 0.04, ang, [0.30, 0.29, 0.27], 0);
+      mainMesh.addBoxRotY(x + c * 0.22, 0.22, z - s * 0.22, 0.03, 0.45, 0.44, ang, [0.22, 0.22, 0.22], 15);
+      mainMesh.addBoxRotY(x - c * 0.22, 0.22, z + s * 0.22, 0.03, 0.45, 0.44, ang, [0.22, 0.22, 0.22], 15);
+    };
+    [2.5, 3.4, 4.3].forEach(x => { chair(x, -13.35, Math.PI); chair(x, -11.85, 0); });
+    chair(1.7, -12.6, Math.PI / 2);
+    chair(5.1, -12.6, -Math.PI / 2);
+    // Outdoor lounge
+    mainMesh.addBox(-3.6, 0.10, -13.0, 3.4, 0.02, 2.6, [0.74, 0.70, 0.62], 14);
+    mainMesh.addBox(-3.6, 0.30, -13.9, 2.5, 0.36, 0.9, [0.40, 0.30, 0.20], 12);
+    mainMesh.addBox(-3.6, 0.52, -13.85, 2.4, 0.14, 0.8, [0.86, 0.84, 0.79], 14);
+    mainMesh.addBox(-3.6, 0.78, -14.25, 2.4, 0.42, 0.16, [0.84, 0.82, 0.76], 14);
+    mainMesh.addBox(-3.6, 0.24, -12.6, 1.2, 0.08, 0.7, [0.56, 0.42, 0.28], 12);
+    mainMesh.addBox(-3.6, 0.12, -12.6, 1.1, 0.16, 0.6, [0.45, 0.33, 0.22], 12);
+    [-5.4, -1.8].forEach(x => {
+      mainMesh.addBox(x, 0.30, -12.3, 0.85, 0.36, 0.85, [0.40, 0.30, 0.20], 12);
+      mainMesh.addBox(x, 0.52, -12.3, 0.8, 0.12, 0.8, [0.86, 0.84, 0.79], 14);
+      mainMesh.addBox(x + (x < -3.6 ? -0.35 : 0.35), 0.75, -12.3, 0.14, 0.4, 0.8, [0.84, 0.82, 0.76], 14);
+    });
+
+    // --- G. West Pavilion (Bed 01, WIR, Ens 01, Laundry/Mud — FFL 29.650) ---
+    const wpX = -11.045, wpZ = 6.80, wpW = 8.18, wpL = 11.54, wpY0 = 0.45, wpEaveY = 3.55;
+    mainMesh.addBox(wpX, wpY0 - 0.15, wpZ, wpW + 0.3, 0.55, wpL + 0.3, BRICK, 3);
+    mainMesh.addBox(wpX, (wpY0 + wpEaveY) / 2, wpZ, wpW, wpEaveY - wpY0, wpL, BLACKBUTT, 1);
+    mainMesh.addWindow(wpX - 2.3, 1.95, 1.03, 0.95, 2.20, 'N', 1);
+    mainMesh.addWindow(wpX, 1.85, 1.03, 1.75, 2.40, 'N', 2);
+    mainMesh.addWindow(wpX + 2.3, 1.95, 1.03, 0.95, 2.20, 'N', 1);
+    [2.6, 5.0, 7.6, 10.2].forEach(wz => mainMesh.addWindow(wpX - wpW / 2, 1.95, wz, 1.35, 2.05, 'W', 2));
+    [3.8, 6.8, 9.8].forEach(wz => mainMesh.addWindow(wpX + wpW / 2, 1.92, wz, 1.80, 2.20, 'E', 2));
+    mainMesh.addWindow(wpX - 1.8, 1.85, 12.57, 1.50, 2.20, 'S', 2);
+    mainMesh.addWindow(wpX + 2.0, 1.85, 12.57, 1.05, 2.20, 'S', 1);
+    roofMesh.addGableRoofNS(wpX, wpZ, wpW, wpL, wpEaveY, 5.929, 0.45, 0.45, ZINCALUME, BLACKBUTT);
+    // PV array on the West slope (CD132)
+    {
+      const slopeW = (5.929 - wpEaveY) / (wpW / 2);
+      const dxTop = 0.55, dxBot = 3.55;
+      const sxTop = wpX - dxTop, syTop = 5.929 - dxTop * slopeW + 0.2;
+      const sxBot = wpX - dxBot, syBot = 5.929 - dxBot * slopeW + 0.2;
+      roofMesh.addQuad([sxBot, syBot, 2.4], [sxBot, syBot, 11.1], [sxTop, syTop, 11.1], [sxTop, syTop, 2.4], [0.08, 0.11, 0.17], 7);
+      roofMesh.addBeam([sxBot, syBot - 0.03, 2.4], [sxBot, syBot - 0.03, 11.1], 0.04, 0.05, [0.62, 0.64, 0.66], 15);
+      roofMesh.addBeam([sxTop, syTop - 0.03, 2.4], [sxTop, syTop - 0.03, 11.1], 0.04, 0.05, [0.62, 0.64, 0.66], 15);
+    }
+
+    // --- H. East Pavilion (Powder, Bath, Rumpus, Bed 02/03 — FFL 29.650) ---
+    const epX = 11.025, epZ = 6.80, epW = 8.22, epL = 11.54;
+    mainMesh.addBox(epX, wpY0 - 0.15, epZ, epW + 0.3, 0.55, epL + 0.3, BRICK, 3);
+    mainMesh.addBox(epX, (wpY0 + wpEaveY) / 2, epZ, epW, wpEaveY - wpY0, epL, BLACKBUTT, 1);
+    mainMesh.addWindow(epX + 0.8, 1.88, 1.03, 2.40, 2.35, 'N', 3);
+    [2.6, 5.0, 7.6, 10.2].forEach(wz => mainMesh.addWindow(epX + epW / 2, 1.95, wz, 1.45, 2.15, 'E', 2));
+    mainMesh.addWindow(epX - 2.0, 1.95, 12.57, 1.75, 2.10, 'S', 2);
+    mainMesh.addWindow(epX + 2.0, 1.95, 12.57, 1.75, 2.10, 'S', 2);
+    [4.4, 8.8].forEach(wz => mainMesh.addWindow(epX - epW / 2, 1.95, wz, 1.50, 2.10, 'W', 2));
+    roofMesh.addGableRoofNS(epX, epZ, epW, epL, wpEaveY, 5.929, 0.45, 0.45, ZINCALUME, BLACKBUTT);
+
+    // --- I. Central courtyard & arbour ---
+    mainMesh.addBox(0.0, 0.41, 6.80, 13.8, 0.08, 11.4, LIMESTONE, 4);
+    const beds = [[-2.2, 5.2, 4.8, 4.2], [2.2, 8.4, 4.4, 3.8]];
+    beds.forEach(([bx, bz, bw, bd]) => {
+      mainMesh.addBox(bx, 0.6, bz - bd / 2, bw, 0.32, 0.2, SANDSTONE, 9);
+      mainMesh.addBox(bx, 0.6, bz + bd / 2, bw, 0.32, 0.2, SANDSTONE, 9);
+      mainMesh.addBox(bx - bw / 2, 0.6, bz, 0.2, 0.32, bd, SANDSTONE, 9);
+      mainMesh.addBox(bx + bw / 2, 0.6, bz, 0.2, 0.32, bd, SANDSTONE, 9);
+      mainMesh.addBox(bx, 0.62, bz, bw - 0.2, 0.2, bd - 0.2, [0.27, 0.20, 0.14], 14);
+    });
+    for (let az = 2.2; az <= 11.4; az += 2.3) {
+      mainMesh.addBox(5.4, 1.85, az, 0.16, 2.85, 0.16, TIMBER_POST, 12);
+      mainMesh.addBox(6.15, 3.25, az, 1.6, 0.16, 0.08, TIMBER_POST, 12);
+    }
+    mainMesh.addBox(5.4, 3.15, 6.8, 0.1, 0.2, 9.6, TIMBER_POST, 12);
+    for (let az = 2.0; az <= 11.6; az += 0.5) {
+      mainMesh.addBox(6.15, 3.36, az, 1.5, 0.06, 0.04, TIMBER_POST, 12);
+    }
+
+    // --- J. Garage (FFL 30.100 -> Y 0.90) ---
+    const gX = -4.0, gZ = 17.5, gW = 7.0, gL = 7.4, gY0 = 0.90, gEaveY = 3.75;
+    mainMesh.addBox(gX, gY0 - 0.10, gZ, gW + 0.2, 0.35, gL + 0.2, [0.58, 0.58, 0.56], 14);
+    mainMesh.addBox(gX, (gY0 + gEaveY) / 2, gZ, gW, gEaveY - gY0, gL, BLACKBUTT, 1);
+    mainMesh.addBox(gX + gW / 2 + 0.05, 2.05, 15.8, 0.08, 2.25, 2.65, [0.46, 0.30, 0.17], 1);
+    mainMesh.addBox(gX + gW / 2 + 0.05, 2.05, 19.2, 0.08, 2.25, 2.65, [0.46, 0.30, 0.17], 1);
+    [15.8, 19.2].forEach(dz => {
+      mainMesh.addBox(gX + gW / 2 + 0.07, 3.24, dz, 0.1, 0.09, 2.85, [0.58, 0.39, 0.22], 12);
+      mainMesh.addBox(gX + gW / 2 + 0.07, 2.05, dz - 1.37, 0.1, 2.3, 0.09, [0.58, 0.39, 0.22], 12);
+      mainMesh.addBox(gX + gW / 2 + 0.07, 2.05, dz + 1.37, 0.1, 2.3, 0.09, [0.58, 0.39, 0.22], 12);
+    });
+    mainMesh.addWindow(gX - gW / 2, 2.1, 17.5, 1.2, 1.2, 'W', 1);
+    roofMesh.addGableRoofNS(gX, gZ, gW, gL, gEaveY, 5.749, 0.40, 0.45, ZINCALUME, BLACKBUTT);
+
+    // --- K. Drying court, service screen wall & clothes line (west of garage) ---
+    mainMesh.addBox(-11.2, 1.85, 17.6, 6.2, 2.0, 0.24, BRICK, 3);
+    mainMesh.addBox(-11.2, 0.86, 15.4, 6.8, 0.10, 4.2, [0.68, 0.66, 0.62], 8);
+    [-13.6, -8.8].forEach(px => {
+      mainMesh.addCylinder([px, 0.9, 15.4], [px, 2.65, 15.4], 0.035, 0.035, 6, TRIM, 15);
+      mainMesh.addBeam([px, 2.62, 14.6], [px, 2.62, 16.2], 0.05, 0.05, TRIM, 15);
+    });
+    [14.7, 15.15, 15.65, 16.1].forEach(lz => {
+      mainMesh.addBeam([-13.6, 2.6, lz], [-8.8, 2.6, lz], 0.012, 0.012, [0.85, 0.85, 0.85], 0);
+    });
+
+    // --- L. Downpipes (DP-01/02) with antique rainheads ---
+    [
+      [-15.25, 0.45, 1.1, 3.0], [-15.25, 0.45, 12.5, 3.0], [15.25, 0.45, 1.1, 3.0], [15.25, 0.45, 12.5, 3.0],
+      [-7.0, -0.05, -8.3, 3.1], [6.96, -0.05, -8.3, 3.1], [-7.65, 0.9, 13.9, 2.7], [-0.35, 0.9, 21.1, 2.7],
+    ].forEach(([dx, dy, dz, hh]) => {
+      mainMesh.addCylinder([dx, dy, dz], [dx, dy + hh - 0.15, dz], 0.045, 0.045, 8, TRIM, 15);
+      mainMesh.addBox(dx, dy + hh - 0.02, dz, 0.24, 0.28, 0.24, [0.55, 0.57, 0.58], 15);
+      mainMesh.addBox(dx, dy + hh + 0.13, dz, 0.3, 0.04, 0.3, [0.55, 0.57, 0.58], 15);
+    });
+
+    // --- M. Exterior lamps (glow at twilight) ---
+    [
+      [-1.95, 2.35, -8.24], [1.95, 2.35, -8.24], [-6.2, 2.35, -8.24], [6.2, 2.35, -8.24],
+      [-0.4, 2.4, 1.16], [3.75, 2.4, 1.16], [-0.42, 2.6, 17.5], [9.85, 1.6, -3.0],
+      [-15.22, 2.4, 5.0], [15.22, 2.4, 5.0],
+    ].forEach(([lx, ly, lz]) => {
+      mainMesh.addBox(lx, ly, lz, 0.12, 0.22, 0.12, [1, 0.85, 0.6], 18);
+    });
+
+    // --- N. Dam water (existing dam per LC-02) ---
+    {
+      const segs = 40;
+      const c = [DAM.x, damLevel, DAM.z];
+      for (let i = 0; i < segs; i++) {
+        const a0 = (i / segs) * Math.PI * 2, a1 = ((i + 1) / segs) * Math.PI * 2;
+        const r = (a) => 1.12 * (1 + 0.12 * Math.sin(a * 3 + 0.5) + 0.06 * Math.sin(a * 5 + 1.3));
+        const p0 = [DAM.x + Math.cos(a0) * DAM.rx * r(a0), damLevel, DAM.z + Math.sin(a0) * DAM.rz * r(a0)];
+        const p1 = [DAM.x + Math.cos(a1) * DAM.rx * r(a1), damLevel, DAM.z + Math.sin(a1) * DAM.rz * r(a1)];
+        mainMesh.pushTri(c, p1, p0, [0.1, 0.2, 0.2], [0, 0], [1, 0], [0, 1], 11, [0, 1, 0]);
+      }
+      // Small timber jetty
+      mainMesh.addBox(DAM.x - 8.5, damLevel + 0.3, DAM.z + 4.0, 3.0, 0.08, 1.2, [0.55, 0.42, 0.30], 12);
+      [[-9.8, 3.5], [-9.8, 4.5], [-7.2, 3.5], [-7.2, 4.5]].forEach(([ox, oz]) => {
+        mainMesh.addCylinder([DAM.x + ox, damLevel - 0.6, DAM.z + oz], [DAM.x + ox, damLevel + 0.3, DAM.z + oz], 0.06, 0.06, 6, [0.4, 0.32, 0.24], 12);
+      });
+    }
+
+    // --- O. Landscape: trees, shrubs, grasses (LC-02) ---
+    const rngL = mulberry32(91);
+
+    function addEucalypt(x, z, H, R, seed, kind) {
+      const rng = mulberry32(seed * 9973 + 17);
+      const y = terrainHeight(x, z) - 0.1;
+      const glo = kind === 'glochidion';
+      const barks = [[0.86, 0.82, 0.74], [0.76, 0.71, 0.63], [0.70, 0.66, 0.60], [0.82, 0.76, 0.70]];
+      const leaves = [[0.38, 0.46, 0.32], [0.33, 0.43, 0.27], [0.42, 0.48, 0.34], [0.36, 0.44, 0.30]];
+      const bark = glo ? [0.42, 0.36, 0.30] : barks[seed % 4];
+      const leaf = glo ? [0.20, 0.34, 0.16] : leaves[seed % 4];
+      const trunkH = H * (glo ? 0.32 : 0.46);
+      const lean = [(rng() - 0.5) * 0.10 * H, 0, (rng() - 0.5) * 0.10 * H];
+      const top = [x + lean[0], y + trunkH, z + lean[2]];
+      const r0 = 0.10 + H * 0.017;
+      treeMesh.addCylinder([x, y - 0.3, z], top, r0 * 1.3, r0 * 0.75, 8, bark, 13);
+      const leafAt = (p, rr, n) => {
+        for (let k = 0; k < n; k++) {
+          const off = [(rng() - 0.5) * rr * 0.9, (rng() - 0.3) * rr * 0.4, (rng() - 0.5) * rr * 0.9];
+          const s = 0.8 + rng() * 0.4;
+          const tint = 0.82 + rng() * 0.32;
+          treeMesh.addBlob(v3.add(p, off), rr * s, rr * s * (glo ? 0.75 : 0.58), rr * s, [leaf[0] * tint, leaf[1] * tint, leaf[2] * tint], 10, rng, 6, 9, 0.24);
+        }
+      };
+      const limbs = glo ? 5 : 3 + Math.floor(rng() * 3);
+      for (let k = 0; k < limbs; k++) {
+        const ang = (k / limbs) * Math.PI * 2 + rng() * 0.9;
+        const spread = R * (0.45 + 0.4 * rng());
+        const hEnd = y + H * (glo ? 0.55 + 0.2 * rng() : 0.66 + 0.22 * rng());
+        const start = v3.lerp([x, y, z], top, 0.78 + 0.22 * rng());
+        const end = [top[0] + Math.cos(ang) * spread, hEnd, top[2] + Math.sin(ang) * spread];
+        treeMesh.addCylinder(start, end, r0 * 0.55, r0 * 0.2, 6, bark, 13);
+        const mid = v3.lerp(start, end, 0.6);
+        const end2 = v3.add(mid, [Math.cos(ang + 0.9) * spread * 0.5, H * 0.12, Math.sin(ang + 0.9) * spread * 0.5]);
+        treeMesh.addCylinder(mid, end2, r0 * 0.25, r0 * 0.09, 5, bark, 13);
+        leafAt(end, R * (glo ? 0.42 : 0.3), 3);
+        leafAt(end2, R * (glo ? 0.42 : 0.3), 1);
+      }
+      leafAt([top[0], y + H * 0.88, top[2]], R * (glo ? 0.55 : 0.42), glo ? 3 : 2);
+    }
+
+    function addShrub(x, y, z, r, col, rng) {
+      const tint = 0.85 + rng() * 0.3;
+      treeMesh.addBlob([x, y + r * 0.55, z], r, r * 0.75, r, [col[0] * tint, col[1] * tint, col[2] * tint], 10, rng, 5, 8, 0.25);
+    }
+
+    function addGrassClump(x, y, z, h, col, rng, blades = 9) {
+      for (let b = 0; b < blades; b++) {
+        const ang = rng() * Math.PI * 2;
+        const lean = 0.25 + rng() * 0.4;
+        const bh = h * (0.6 + rng() * 0.5);
+        const ox = (rng() - 0.5) * 0.1, oz = (rng() - 0.5) * 0.1;
+        const dir = [Math.cos(ang), 0, Math.sin(ang)];
+        const perp = [-dir[2], 0, dir[0]];
+        const w = 0.022 + rng() * 0.015;
+        const b0 = [x + ox - perp[0] * w, y, z + oz - perp[2] * w];
+        const b1 = [x + ox + perp[0] * w, y, z + oz + perp[2] * w];
+        const tip = [x + ox + dir[0] * lean * bh, y + bh, z + oz + dir[2] * lean * bh];
+        const n = v3.norm([dir[0] * 0.4, 1, dir[2] * 0.4]);
+        const tint = 0.8 + rng() * 0.35;
+        grassMesh.pushTri(b0, b1, tip, [col[0] * tint, col[1] * tint, col[2] * tint], [0, 0], [1, 0], [0.5, 1], 16, n);
+      }
+    }
+
+    function addTreeFern(x, y, z, H, rng) {
+      const top = [x + (rng() - 0.5) * 0.2, y + H, z + (rng() - 0.5) * 0.2];
+      treeMesh.addCylinder([x, y, z], top, 0.14, 0.11, 7, [0.28, 0.20, 0.14], 13);
+      const fronds = 11;
+      for (let f = 0; f < fronds; f++) {
+        const ang = (f / fronds) * Math.PI * 2 + rng() * 0.4;
+        const L = 1.6 + rng() * 0.6;
+        const dir = [Math.cos(ang), 0, Math.sin(ang)];
+        const perp = [-dir[2], 0, dir[0]];
+        const S = 7;
+        const pos = (t) => [top[0] + dir[0] * L * t, top[1] + 0.55 * Math.sin(t * Math.PI * 0.7) - 0.9 * t * t, top[2] + dir[2] * L * t];
+        const wid = (t) => 0.3 * Math.sin(Math.PI * Math.min(t * 1.1, 1)) + 0.02;
+        const col = [0.22 + rng() * 0.04, 0.36 + rng() * 0.05, 0.13];
+        for (let s = 0; s < S; s++) {
+          const ta = s / S, tb = (s + 1) / S;
+          const pa = pos(ta), pb = pos(tb);
+          const la = v3.add(pa, v3.scale(perp, wid(ta))), ra = v3.sub(pa, v3.scale(perp, wid(ta)));
+          const lb = v3.add(pb, v3.scale(perp, wid(tb))), rb = v3.sub(pb, v3.scale(perp, wid(tb)));
+          const n = v3.norm([dir[0] * 0.3, 1, dir[2] * 0.3]);
+          grassMesh.pushTri(la, ra, rb, col, [0, ta], [1, ta], [1, tb], 16, n);
+          grassMesh.pushTri(la, rb, lb, col, [0, ta], [1, tb], [0, tb], 16, n);
+        }
+      }
+    }
+
+    // Trees: retained glochidions (NE, LC-02), mature gums, bushland backdrop
+    const treePlacements = [
+      [15.8, -6.5, 11.5, 4.2, 1, 'glochidion'],
+      [18.2, -2.5, 13.0, 4.6, 2, 'glochidion'],
+      [21.5, 6.5, 14.5, 5.2, 3, 'glochidion'],
+      [-18.5, 19.5, 15.0, 5.4, 4], [-23.0, 12.0, 16.5, 5.8, 5], [10.5, 27.5, 13.5, 4.8, 6], [24.0, 21.0, 15.5, 5.5, 7],
+      [-32, -26, 17, 6.2, 10], [-20, -34, 15, 5.5, 11], [36, -32, 16, 5.8, 12],
+      [-36, 4, 18, 6.4, 13], [-38, 24, 17, 6.0, 14], [36, 8, 16, 5.6, 15],
+      [34, 30, 18, 6.2, 16], [-12, 36, 16, 5.8, 17], [27, 47, 17, 6.0, 18],
+      [-26, 34, 19, 6.5, 19], [-16, -46, 14, 5.0, 20], [-42, -12, 18, 6.5, 21],
+      [44, -10, 17, 6.0, 22], [44, 16, 19, 6.8, 23], [-44, 18, 18, 6.2, 24],
+      [-50, -30, 16, 5.6, 25], [52, -26, 17, 6.0, 26], [-8, -52, 15, 5.4, 27], [22, -50, 16, 5.8, 28],
+      [-56, 6, 18, 6.2, 29], [58, 2, 17, 6.0, 30], [-30, 52, 18, 6.4, 31], [30, 54, 17, 6.0, 32],
+    ];
+    treePlacements.forEach(([tx, tz, th, tr, seed, kind]) => addEucalypt(tx, tz, th, tr, seed, kind));
+    // Scattered bushland belt further out
+    for (let i = 0; i < 70; i++) {
+      const a = rngL() * Math.PI * 2;
+      const r = 70 + rngL() * 90;
+      const tx = Math.cos(a) * r, tz = Math.sin(a) * r;
+      if (Math.hypot(tx - 60, tz - 30) < 18) continue;
+      addEucalypt(tx, tz, 14 + rngL() * 8, 4.6 + rngL() * 2.4, 100 + i);
+    }
+
+    // Courtyard planting: tree ferns, shrubs and Lomandra
+    beds.forEach(([bx, bz, bw, bd], bi) => {
+      addTreeFern(bx + (bi ? 0.8 : -0.9), 0.72, bz + (bi ? -0.4 : 0.5), 2.6, rngL);
+      for (let k = 0; k < 7; k++) {
+        addShrub(bx + (rngL() - 0.5) * (bw - 0.9), 0.72, bz + (rngL() - 0.5) * (bd - 0.9), 0.32 + rngL() * 0.2, [0.26, 0.40, 0.20], rngL);
+      }
+      for (let k = 0; k < 22; k++) {
+        addGrassClump(bx + (rngL() - 0.5) * (bw - 0.5), 0.72, bz + (rngL() - 0.5) * (bd - 0.5), 0.55, [0.30, 0.45, 0.18], rngL, 10);
+      }
+    });
+    // Climbing vine over the courtyard arbour
+    for (let az = 2.2; az <= 11.4; az += 1.15) {
+      treeMesh.addBlob([6.1 + (rngL() - 0.5) * 0.5, 3.45, az], 0.8, 0.22, 0.65, [0.27, 0.42, 0.19], 10, rngL, 5, 8, 0.3);
+    }
+
+    // Native grasses wrapping the building base
+    function grassBand(x0, z0, x1, z1, count, width, h, col) {
+      for (let i = 0; i < count; i++) {
+        const t = rngL();
+        const off = (rngL() - 0.5) * width;
+        const dx = x1 - x0, dz = z1 - z0, L = Math.hypot(dx, dz) || 1;
+        const x = x0 + dx * t + (-dz / L) * off;
+        const z = z0 + dz * t + (dx / L) * off;
+        addGrassClump(x, terrainHeight(x, z) - 0.02, z, h * (0.8 + rngL() * 0.4), col, rngL, 9);
+      }
+    }
+    const NATIVE = [0.42, 0.50, 0.24];
+    const LOMANDRA = [0.30, 0.44, 0.18];
+    grassBand(-16.2, 0.2, -16.2, 13.2, 60, 1.4, 0.7, NATIVE);
+    grassBand(16.2, 0.2, 16.2, 13.2, 60, 1.4, 0.7, NATIVE);
+    grassBand(-8.0, -16.5, 8.0, -16.5, 55, 1.2, 0.6, LOMANDRA);
+    grassBand(-13.3, -9.6, -7.9, -9.6, 22, 0.9, 0.55, LOMANDRA);
+    grassBand(7.9, -9.6, 13.3, -9.6, 22, 0.9, 0.55, LOMANDRA);
+    grassBand(-15.4, 13.4, -7.8, 13.4, 30, 0.8, 0.6, NATIVE);
+    grassBand(7.2, 13.6, 15.4, 13.6, 30, 0.8, 0.6, NATIVE);
+    grassBand(-12.0, -8.2, -12.0, -1.2, 25, 0.8, 0.6, LOMANDRA);
+    grassBand(12.0, -8.2, 12.0, -1.2, 25, 0.8, 0.6, LOMANDRA);
+    for (let k = 0; k < 14; k++) {
+      addShrub(-16.6 + (rngL() - 0.5) * 0.8, terrainHeight(-16.6, 1 + k * 0.9), 1.0 + k * 0.9, 0.35 + rngL() * 0.25, [0.30, 0.42, 0.24], rngL);
+      addShrub(16.6 + (rngL() - 0.5) * 0.8, terrainHeight(16.6, 1 + k * 0.9), 1.0 + k * 0.9, 0.35 + rngL() * 0.25, [0.30, 0.42, 0.24], rngL);
+    }
+
+    // Bay laurel hedge between the courtyard wall and the forecourt
+    for (let hx = 0.3; hx <= 6.8; hx += 0.45) {
+      treeMesh.addBlob([hx, 1.5, 13.35 + (rngL() - 0.5) * 0.08], 0.5, 0.7, 0.42, [0.17 + rngL() * 0.03, 0.29 + rngL() * 0.04, 0.13], 10, rngL, 6, 8, 0.15);
+    }
+
+    // Potted olives at the pergola corners
+    [[-7.9, -15.9], [7.9, -15.9], [-7.9, -8.9], [7.9, -8.9]].forEach(([px, pz]) => {
+      mainMesh.addCylinder([px, -0.05, pz], [px, 0.6, pz], 0.3, 0.38, 12, [0.62, 0.60, 0.56], 14, { cap: true });
+      treeMesh.addCylinder([px, 0.6, pz], [px + 0.05, 1.6, pz], 0.05, 0.035, 6, [0.40, 0.36, 0.30], 13);
+      treeMesh.addBlob([px, 1.9, pz], 0.55, 0.5, 0.55, [0.42, 0.48, 0.36], 10, rngL, 6, 8, 0.25);
+    });
+
+    // Limestone steppers across the lawn
+    function stepperPath(pts, n) {
+      for (let i = 0; i < n; i++) {
+        const t = i / (n - 1);
+        const seg = t * (pts.length - 1);
+        const k = Math.min(pts.length - 2, Math.floor(seg));
+        const f = seg - k;
+        const x = pts[k][0] + (pts[k + 1][0] - pts[k][0]) * f + (rngL() - 0.5) * 0.1;
+        const z = pts[k][1] + (pts[k + 1][1] - pts[k][1]) * f + (rngL() - 0.5) * 0.1;
+        const ang = Math.atan2(pts[k + 1][0] - pts[k][0], pts[k + 1][1] - pts[k][1]) + (rngL() - 0.5) * 0.25;
+        mainMesh.addBoxRotY(x, terrainHeight(x, z) + 0.02, z, 0.95, 0.08, 0.5, ang, LIMESTONE, 4);
+      }
+    }
+    stepperPath([[0, -16.4], [0.6, -21], [3.5, -26]], 12);
+    stepperPath([[-11.8, -4.4], [-16, -5.5], [-21, -8.5]], 12);
+    stepperPath([[11.9, -4.4], [16, -6.5], [21.5, -11.5]], 13);
+
+    // Pasture tussocks out in the paddocks
+    for (let i = 0; i < 1300; i++) {
+      const a = rngL() * Math.PI * 2;
+      const r = 24 + Math.pow(rngL(), 0.7) * 95;
+      const x = Math.cos(a) * r, z = Math.sin(a) * r + 3;
+      if (x > -18 && x < 60 && z > 12 && z < 40 && Math.abs(z - (17.6 + (x - 14.8) * 0.375)) < 4) continue;
+      const dd = Math.hypot((x - DAM.x) / DAM.rx, (z - DAM.z) / DAM.rz);
+      if (dd < 1.15) continue;
+      const golden = rngL() < 0.6;
+      addGrassClump(x, terrainHeight(x, z) - 0.03, z, 0.45 + rngL() * 0.35, golden ? [0.66, 0.60, 0.36] : [0.44, 0.50, 0.26], rngL, 6);
+    }
+    // Reeds around the dam edge
+    for (let i = 0; i < 90; i++) {
+      const a = rngL() * Math.PI * 2;
+      const rr = 1.02 + rngL() * 0.12;
+      const x = DAM.x + Math.cos(a) * DAM.rx * rr * (1 + 0.12 * Math.sin(a * 3 + 0.5));
+      const z = DAM.z + Math.sin(a) * DAM.rz * rr * (1 + 0.12 * Math.sin(a * 3 + 0.5));
+      addGrassClump(x, terrainHeight(x, z), z, 1.1 + rngL() * 0.5, [0.36, 0.44, 0.22], rngL, 8);
+    }
+
+    const gpuMain = mainMesh.buildBuffer();
+    const gpuRoof = roofMesh.buildBuffer();
+    const gpuTrees = treeMesh.buildBuffer();
+    const gpuGrass = grassMesh.buildBuffer();
+
+    // --- P. Sculpted flying dragon (local: +Z forward, +Y up, +X right) ---
+    const dScale = [0.58, 0.13, 0.09];
+    const dBelly = [0.78, 0.56, 0.24];
+    const dSpine = [0.16, 0.12, 0.12];
+    const dWingM = [0.72, 0.24, 0.12];
+    const dEye = [1.00, 0.86, 0.20];
+
+    const dragonBody = createMeshBuilder();
+    dragonBody.addBox(0, 0.0, 0.0, 1.35, 1.05, 3.2, dScale, 17);
+    dragonBody.addBox(0, -0.38, 0.1, 1.05, 0.35, 2.8, dBelly, 17);
+    dragonBody.addBox(0, -0.05, -2.1, 0.95, 0.80, 1.5, dScale, 17);
+    dragonBody.addBox(0, 0.35, 2.1, 0.78, 0.72, 1.5, dScale, 17);
+    dragonBody.addBox(0, 0.72, 3.2, 0.65, 0.62, 1.3, dScale, 17);
+    dragonBody.addBox(0, 0.92, 4.15, 0.82, 0.68, 1.15, dScale, 17);
+    dragonBody.addBox(0, 0.82, 5.05, 0.58, 0.42, 0.95, dScale, 17);
+    dragonBody.addBox(0, 0.64, 4.90, 0.48, 0.18, 0.85, dBelly, 17);
+    dragonBody.addBox(0.42, 1.02, 4.35, 0.08, 0.14, 0.18, dEye, 18);
+    dragonBody.addBox(-0.42, 1.02, 4.35, 0.08, 0.14, 0.18, dEye, 18);
+    dragonBody.addBox(0.32, 1.38, 3.65, 0.14, 0.18, 1.05, dSpine, 0);
+    dragonBody.addBox(-0.32, 1.38, 3.65, 0.14, 0.18, 1.05, dSpine, 0);
+    [-2.2, -1.2, -0.2, 0.8, 1.8, 2.8].forEach(sz => {
+      const sy = sz > 1.2 ? 0.85 + (sz - 1.2) * 0.22 : 0.65;
+      dragonBody.addBox(0, sy, sz, 0.12, 0.42, 0.28, dSpine, 0);
+    });
+    [-0.65, 0.65].forEach(lx => {
+      dragonBody.addBox(lx, -0.58, 0.85, 0.30, 0.55, 0.45, dScale, 17);
+      dragonBody.addBox(lx, -0.62, -1.45, 0.34, 0.60, 0.55, dScale, 17);
+    });
+
+    const dragonWingL = createMeshBuilder();
+    dragonWingL.addBox(-2.2, 0.05, 0.75, 4.4, 0.16, 0.26, dSpine, 0);
+    dragonWingL.addBox(-5.1, 0.02, 0.25, 2.6, 0.11, 0.18, dSpine, 0);
+    dragonWingL.pushTri([0, 0, 0.7], [-4.3, 0.04, 0.75], [-3.2, -0.05, -2.0], dWingM, [0, 0], [1, 0], [0.5, 1], 0);
+    dragonWingL.pushTri([0, 0, 0.7], [-3.2, -0.05, -2.0], [0, 0, -1.5], dWingM, [0, 0], [1, 0], [0.5, 1], 0);
+    dragonWingL.pushTri([-4.3, 0.04, 0.75], [-6.6, 0.0, -0.35], [-4.9, -0.06, -2.35], dWingM, [0, 0], [1, 0], [0.5, 1], 0);
+    dragonWingL.pushTri([-4.3, 0.04, 0.75], [-4.9, -0.06, -2.35], [-3.2, -0.05, -2.0], dWingM, [0, 0], [1, 0], [0.5, 1], 0);
+
+    const dragonWingR = createMeshBuilder();
+    dragonWingR.addBox(2.2, 0.05, 0.75, 4.4, 0.16, 0.26, dSpine, 0);
+    dragonWingR.addBox(5.1, 0.02, 0.25, 2.6, 0.11, 0.18, dSpine, 0);
+    dragonWingR.pushTri([0, 0, 0.7], [3.2, -0.05, -2.0], [4.3, 0.04, 0.75], dWingM, [0, 0], [1, 0], [0.5, 1], 0);
+    dragonWingR.pushTri([0, 0, 0.7], [0, 0, -1.5], [3.2, -0.05, -2.0], dWingM, [0, 0], [1, 0], [0.5, 1], 0);
+    dragonWingR.pushTri([4.3, 0.04, 0.75], [4.9, -0.06, -2.35], [6.6, 0.0, -0.35], dWingM, [0, 0], [1, 0], [0.5, 1], 0);
+    dragonWingR.pushTri([4.3, 0.04, 0.75], [3.2, -0.05, -2.0], [4.9, -0.06, -2.35], dWingM, [0, 0], [1, 0], [0.5, 1], 0);
+
+    const dragonTail = createMeshBuilder();
+    dragonTail.addBox(0, 0.0, -1.1, 0.65, 0.55, 2.2, dScale, 17);
+    dragonTail.addBox(0, 0.05, -3.0, 0.44, 0.38, 2.0, dScale, 17);
+    dragonTail.addBox(0, 0.10, -4.7, 0.26, 0.24, 1.8, dScale, 17);
+    dragonTail.pushTri([0, 0.12, -5.2], [-0.75, 0.12, -6.1], [0, 0.12, -6.6], dSpine, [0, 0], [1, 0], [0.5, 1], 0);
+    dragonTail.pushTri([0, 0.12, -5.2], [0, 0.12, -6.6], [0.75, 0.12, -6.1], dSpine, [0, 0], [1, 0], [0.5, 1], 0);
+
+    const gpuDragonBody = dragonBody.buildBuffer();
+    const gpuDragonWingL = dragonWingL.buildBuffer();
+    const gpuDragonWingR = dragonWingR.buildBuffer();
+    const gpuDragonTail = dragonTail.buildBuffer();
+
+    // Sky dome (positions only)
+    const skyBuf = (() => {
+      const v = [];
+      const SR = 16, SS = 32;
+      const P = (i, j) => {
+        const phi = (i / SR) * Math.PI, th = (j / SS) * Math.PI * 2;
+        return [Math.sin(phi) * Math.cos(th), Math.cos(phi), Math.sin(phi) * Math.sin(th)];
+      };
+      for (let i = 0; i < SR; i++) {
+        for (let j = 0; j < SS; j++) {
+          v.push(...P(i, j), ...P(i, j + 1), ...P(i + 1, j));
+          v.push(...P(i, j + 1), ...P(i + 1, j + 1), ...P(i + 1, j));
+        }
+      }
+      const buf = gl.createBuffer();
+      gl.bindBuffer(gl.ARRAY_BUFFER, buf);
+      gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(v), gl.STATIC_DRAW);
+      return { buffer: buf, count: v.length / 3 };
+    })();
+
+    // -----------------------------------------------------------------------
+    // 5. Shadow map (RGBA-packed depth, works on all WebGL1 devices)
+    // -----------------------------------------------------------------------
+    const SHADOW_SIZE = Math.min(2048, gl.getParameter(gl.MAX_TEXTURE_SIZE), gl.getParameter(gl.MAX_RENDERBUFFER_SIZE));
+    const shadowTex = gl.createTexture();
+    gl.bindTexture(gl.TEXTURE_2D, shadowTex);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, SHADOW_SIZE, SHADOW_SIZE, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+    const shadowRB = gl.createRenderbuffer();
+    gl.bindRenderbuffer(gl.RENDERBUFFER, shadowRB);
+    gl.renderbufferStorage(gl.RENDERBUFFER, gl.DEPTH_COMPONENT16, SHADOW_SIZE, SHADOW_SIZE);
+    const shadowFB = gl.createFramebuffer();
+    gl.bindFramebuffer(gl.FRAMEBUFFER, shadowFB);
+    gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, shadowTex, 0);
+    gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.RENDERBUFFER, shadowRB);
+    const shadowsSupported = gl.checkFramebufferStatus(gl.FRAMEBUFFER) === gl.FRAMEBUFFER_COMPLETE;
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+    gl.bindTexture(gl.TEXTURE_2D, null);
+
+    // -----------------------------------------------------------------------
+    // 6. Camera controller (orbit, pan, zoom, WASD fly, smooth presets)
+    // -----------------------------------------------------------------------
+    const cam = {
+      target: [0, 2.0, 1.5],
+      yaw: 0.08,
+      pitch: 0.24,
+      dist: 36.0,
+      goalTarget: [0, 2.0, 1.5],
+      goalYaw: 0.08,
+      goalPitch: 0.24,
+      goalDist: 36.0,
+      autoOrbit: false,
+    };
+
+    const presets = {
+      north:     { target: [0, 2.2, -2.5],  yaw: 0.06,  pitch: 0.16, dist: 34.0 },
+      aerial:    { target: [0, 1.8, 3.5],   yaw: 0.35,  pitch: 0.78, dist: 50.0 },
+      south:     { target: [0.5, 2.4, 10.0], yaw: Math.PI - 0.32, pitch: 0.22, dist: 38.0 },
+      courtyard: { target: [0, 1.6, 6.5],   yaw: 2.55,  pitch: 0.58, dist: 20.5 },
+      east:      { target: [9.0, 1.8, -4.0], yaw: 0.65, pitch: 0.26, dist: 24.0 },
+      west:      { target: [-6.0, 2.2, 1.0], yaw: -1.22, pitch: 0.24, dist: 35.0 },
+      terrace:   { target: [0, 1.6, -10.5], yaw: -0.45, pitch: 0.12, dist: 15.0 },
+      dam:       { target: [4, 2.6, -4.0],  yaw: 1.0,  pitch: 0.10, dist: 40.0 },
+    };
+
+    function goToPreset(name) {
+      const p = presets[name];
+      if (!p) return;
+      cam.autoOrbit = false;
+      updateAutoOrbitBtn();
+      cam.goalTarget = [...p.target];
+      // take the shortest way round to the new yaw
+      let dy = p.yaw - cam.goalYaw;
+      dy = ((dy + Math.PI) % (Math.PI * 2) + Math.PI * 2) % (Math.PI * 2) - Math.PI;
+      cam.goalYaw = cam.goalYaw + dy;
+      cam.goalPitch = p.pitch;
+      cam.goalDist = p.dist;
+      document.querySelectorAll('.view-btn').forEach(btn => {
+        const active = btn.dataset.view === name;
+        btn.classList.toggle('bg-[var(--primary)]', active);
+        btn.classList.toggle('text-[var(--primary-foreground)]', active);
+        btn.classList.toggle('font-medium', active);
+        btn.classList.toggle('bg-[var(--background)]', !active);
+      });
+    }
+
+    let dragging = false, panning = false, lastX = 0, lastY = 0;
+    const pointers = new Map();
+    let lastPinchDist = 0;
+
+    canvas.addEventListener('pointerdown', (e) => {
+      canvas.setPointerCapture(e.pointerId);
+      pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      if (pointers.size === 1) {
+        dragging = true;
+        panning = (e.button === 2 || e.shiftKey);
+        lastX = e.clientX;
+        lastY = e.clientY;
+        cam.autoOrbit = false;
+        updateAutoOrbitBtn();
+      } else if (pointers.size === 2) {
+        const pts = [...pointers.values()];
+        lastPinchDist = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
+      }
+    });
+
+    canvas.addEventListener('pointermove', (e) => {
+      if (!pointers.has(e.pointerId)) return;
+      pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      if (pointers.size === 2) {
+        const pts = [...pointers.values()];
+        const d = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
+        if (lastPinchDist > 0) {
+          cam.goalDist = Math.max(6, Math.min(115, cam.goalDist * (lastPinchDist / d)));
+        }
+        lastPinchDist = d;
+        return;
+      }
+      if (!dragging) return;
+      const dx = e.clientX - lastX;
+      const dy = e.clientY - lastY;
+      lastX = e.clientX;
+      lastY = e.clientY;
+      if (panning) {
+        const panSpeed = cam.dist * 0.0018;
+        const rightX = -Math.cos(cam.yaw), rightZ = -Math.sin(cam.yaw);
+        const fwdX = -Math.sin(cam.yaw), fwdZ = Math.cos(cam.yaw);
+        cam.goalTarget[0] -= (rightX * dx + fwdX * dy) * panSpeed;
+        cam.goalTarget[2] -= (rightZ * dx + fwdZ * dy) * panSpeed;
+      } else {
+        cam.goalYaw += dx * 0.0065;
+        cam.goalPitch = Math.max(0.04, Math.min(1.42, cam.goalPitch + dy * 0.0055));
+      }
+    });
+
+    function endPointer(e) {
+      pointers.delete(e.pointerId);
+      if (pointers.size < 2) lastPinchDist = 0;
+      if (pointers.size === 0) dragging = false;
+    }
+    canvas.addEventListener('pointerup', endPointer);
+    canvas.addEventListener('pointercancel', endPointer);
+    canvas.addEventListener('contextmenu', e => e.preventDefault());
+    canvas.addEventListener('wheel', (e) => {
+      e.preventDefault();
+      const factor = Math.exp(e.deltaY * 0.0011);
+      cam.goalDist = Math.max(6, Math.min(115, cam.goalDist * factor));
+    }, { passive: false });
+
+    const keys = new Set();
+    window.addEventListener('keydown', (e) => {
+      const k = e.key.toLowerCase();
+      if (['w', 'a', 's', 'd', 'q', 'e', 'arrowup', 'arrowdown', 'arrowleft', 'arrowright'].includes(k)) {
+        keys.add(k);
+        cam.autoOrbit = false;
+        updateAutoOrbitBtn();
+      }
+    });
+    window.addEventListener('keyup', (e) => keys.delete(e.key.toLowerCase()));
+    window.addEventListener('blur', () => keys.clear());
+
+    // -----------------------------------------------------------------------
+    // 7. UI state & event wiring
+    // -----------------------------------------------------------------------
+    const state = {
+      timberGrey: 0.0,
+      sunHour: 10.5,
+      showRoof: true,
+      showTrees: true,
+      showDragon: true,
+      showShadows: shadowsSupported,
+      showCompass: true,
+    };
+
+    const btnAutoOrbit = document.getElementById('btnAutoOrbit');
+    const btnToggleControls = document.getElementById('btnToggleControls');
+    const controlsPanel = document.getElementById('controlsPanel');
+    const btnBlackbutt = document.getElementById('btnBlackbutt');
+    const btnGreyMist = document.getElementById('btnGreyMist');
+    const sunSlider = document.getElementById('sunSlider');
+    const timeReadout = document.getElementById('timeReadout');
+    const finishLabel = document.getElementById('finishLabel');
+    const compassHud = document.getElementById('compassHud');
+    const compassRose = document.getElementById('compassRose');
+    const camTelemetry = document.getElementById('camTelemetry');
+    const chkShadows = document.getElementById('chkShadows');
+
+    if (window.innerWidth < 640) controlsPanel.classList.add('hidden');
+    if (!shadowsSupported) { chkShadows.checked = false; chkShadows.disabled = true; }
+
+    function updateAutoOrbitBtn() {
+      btnAutoOrbit.textContent = cam.autoOrbit ? '⏸ Pause' : '▶ Flyover';
+    }
+    btnAutoOrbit.addEventListener('click', () => {
+      cam.autoOrbit = !cam.autoOrbit;
+      updateAutoOrbitBtn();
+    });
+    btnToggleControls.addEventListener('click', () => controlsPanel.classList.toggle('hidden'));
+    document.querySelectorAll('.view-btn').forEach(btn => {
+      btn.addEventListener('click', () => goToPreset(btn.dataset.view));
+    });
+
+    function setTimber(grey) {
+      state.timberGrey = grey ? 1.0 : 0.0;
+      finishLabel.textContent = grey ? 'Cutek Grey Mist' : 'Clear Blackbutt';
+      btnBlackbutt.classList.toggle('bg-[var(--primary)]', !grey);
+      btnBlackbutt.classList.toggle('text-[var(--primary-foreground)]', !grey);
+      btnBlackbutt.classList.toggle('bg-[var(--background)]', grey);
+      btnGreyMist.classList.toggle('bg-[var(--primary)]', grey);
+      btnGreyMist.classList.toggle('text-[var(--primary-foreground)]', grey);
+      btnGreyMist.classList.toggle('bg-[var(--background)]', !grey);
+    }
+    btnBlackbutt.addEventListener('click', () => setTimber(false));
+    btnGreyMist.addEventListener('click', () => setTimber(true));
+
+    function formatHour(h) {
+      const hr = Math.floor(h);
+      const mn = Math.round((h - hr) * 60);
+      const ampm = hr >= 12 ? 'PM' : 'AM';
+      const h12 = ((hr + 11) % 12) + 1;
+      return `${h12}:${mn.toString().padStart(2, '0')} ${ampm}`;
+    }
+    sunSlider.addEventListener('input', () => {
+      state.sunHour = parseFloat(sunSlider.value);
+      timeReadout.textContent = formatHour(state.sunHour);
+    });
+
+    document.getElementById('chkRoof').addEventListener('change', e => state.showRoof = e.target.checked);
+    document.getElementById('chkTrees').addEventListener('change', e => state.showTrees = e.target.checked);
+    document.getElementById('chkDragon').addEventListener('change', e => state.showDragon = e.target.checked);
+    chkShadows.addEventListener('change', e => state.showShadows = e.target.checked && shadowsSupported);
+    document.getElementById('chkCompass').addEventListener('change', e => {
+      state.showCompass = e.target.checked;
+      compassHud.classList.toggle('hidden', !state.showCompass);
+    });
+
+    // Deep-link options, e.g. ?view=courtyard&time=17.5&finish=grey&orbit=1
+    {
+      const qs = new URLSearchParams(window.location.search);
+      const v = qs.get('view');
+      if (v && presets[v]) {
+        goToPreset(v);
+        cam.target = [...cam.goalTarget];
+        cam.yaw = cam.goalYaw; cam.pitch = cam.goalPitch; cam.dist = cam.goalDist;
+      }
+      const tm = parseFloat(qs.get('time'));
+      if (!isNaN(tm)) {
+        state.sunHour = Math.max(6, Math.min(20, tm));
+        sunSlider.value = String(state.sunHour);
+        timeReadout.textContent = formatHour(state.sunHour);
+      }
+      if (qs.get('finish') === 'grey') setTimber(true);
+      if (qs.get('orbit') === '1') { cam.autoOrbit = true; updateAutoOrbitBtn(); }
+      if (qs.get('panel') === '0') controlsPanel.classList.add('hidden');
+    }
+
+    // -----------------------------------------------------------------------
+    // 8. Render loop
+    // -----------------------------------------------------------------------
+    const projMat = mat4.create();
+    const viewMat = mat4.create();
+    const vpMat = mat4.create();
+    const identityMat = mat4.create();
+    const lightView = mat4.create();
+    const lightProj = mat4.create();
+    const lightVP = mat4.create();
+    const maxAttribs = Math.min(16, gl.getParameter(gl.MAX_VERTEX_ATTRIBS));
+    const ATTR = { aPos: [3, 0], aNorm: [3, 3], aCol: [3, 6], aUV: [2, 9], aMat: [1, 11] };
+
+    function useProg(P) {
+      for (let i = 0; i < maxAttribs; i++) gl.disableVertexAttribArray(i);
+      gl.useProgram(P.prog);
+    }
+    function drawObj(obj, P) {
+      if (!obj.count) return;
+      gl.bindBuffer(gl.ARRAY_BUFFER, obj.buffer);
+      for (const name in ATTR) {
+        const l = P.a[name];
+        if (l === undefined || l < 0) continue;
+        gl.enableVertexAttribArray(l);
+        gl.vertexAttribPointer(l, ATTR[name][0], gl.FLOAT, false, 48, ATTR[name][1] * 4);
+      }
+      gl.drawArrays(gl.TRIANGLES, 0, obj.count);
+    }
+
+    function resize() {
+      const dpr = Math.min(window.devicePixelRatio || 1, 1.75);
+      const w = Math.floor(canvas.clientWidth * dpr);
+      const h = Math.floor(canvas.clientHeight * dpr);
+      if (canvas.width !== w || canvas.height !== h) {
+        canvas.width = w;
+        canvas.height = h;
+      }
+    }
+
+    const lin = (c) => c.map(v => Math.pow(v, 2.2));
+    const mix3 = (a, b, t) => a.map((v, i) => v + (b[i] - v) * t);
+
+    function getLighting(hour) {
+      // Southern Hemisphere: sun rises East (+X), arcs through the North (-Z), sets West (-X)
+      const t = (hour - 6.0) / 12.0;
+      const clamped = Math.max(-0.08, Math.min(1.08, t));
+      const az = (clamped - 0.5) * Math.PI;
+      const elev = Math.sin(Math.max(0.03, Math.min(0.97, clamped)) * Math.PI) * 1.05;
+      const sx = -Math.sin(az) * Math.cos(elev);
+      const sy = Math.sin(elev);
+      const sz = -Math.cos(az) * Math.cos(elev);
+
+      const twilight = Math.max(0, Math.min(1, (hour - 17.5) / 2.2));
+      const golden = Math.max(0, 1 - Math.abs(hour - 17.2) / 1.8) + Math.max(0, 1 - Math.abs(hour - 6.8) / 1.6);
+      const g = Math.min(1, golden);
+
+      const skyTop = mix3(mix3([0.30, 0.52, 0.85], [0.40, 0.52, 0.76], g * 0.7), [0.05, 0.08, 0.19], twilight);
+      const skyHor = mix3(mix3([0.78, 0.86, 0.93], [0.98, 0.76, 0.56], g * 0.8), [0.34, 0.29, 0.38], twilight);
+      const sun = mix3(mix3([1.0, 0.96, 0.89], [1.0, 0.66, 0.38], g * 0.85), [0.22, 0.26, 0.42], twilight);
+      const sunI = 1.0 - twilight * 0.88;
+      const groundAmb = mix3([0.33, 0.32, 0.25], [0.06, 0.06, 0.08], twilight);
+
+      return {
+        sunDir: [sx, Math.max(0.08, sy), sz],
+        sun: lin(sun).map(v => v * sunI),
+        skyTop: lin(skyTop),
+        skyHor: lin(skyHor),
+        groundAmb: lin(groundAmb),
+        twilight,
+        exposure: 0.82 + twilight * 1.3,
+      };
+    }
+
+    function compassDir(yaw) {
+      const deg = (((yaw * 180) / Math.PI) % 360 + 360) % 360;
+      const dirs = ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'];
+      return dirs[Math.round(deg / 45) % 8];
+    }
+
+    function dragonMatrices(now) {
+      const t = now * 0.001;
+      const speed = 0.28;
+      const a = t * speed;
+      const dx = Math.sin(a) * 20.0;
+      const dz = Math.sin(a * 2.0) * 9.0 - 2.0;
+      const dy = 13.0 + Math.sin(t * 1.1) * 1.8 + Math.cos(a * 2.0) * 1.0;
+      const vx = Math.cos(a) * 20.0 * speed;
+      const vz = Math.cos(a * 2.0) * 18.0 * speed;
+      const heading = Math.atan2(vx, vz);
+      const bank = Math.sin(a * 2.0) * 0.32;
+      const pitch = Math.cos(t * 1.1) * 0.08;
+
+      const base = mat4.create();
+      mat4.multiply(base, mat4.fromTranslation(dx, dy, dz), mat4.fromRotationY(heading));
+      mat4.multiply(base, base, mat4.fromRotationZ(bank));
+      mat4.multiply(base, base, mat4.fromRotationX(pitch));
+
+      const flap = Math.sin(t * 5.2) * 0.58 - 0.05;
+      const wingL = mat4.create();
+      mat4.multiply(wingL, base, mat4.fromTranslation(-0.62, 0.35, 0.2));
+      mat4.multiply(wingL, wingL, mat4.fromRotationZ(-flap));
+      const wingR = mat4.create();
+      mat4.multiply(wingR, base, mat4.fromTranslation(0.62, 0.35, 0.2));
+      mat4.multiply(wingR, wingR, mat4.fromRotationZ(flap));
+      const tail = mat4.create();
+      mat4.multiply(tail, base, mat4.fromTranslation(0, -0.05, -2.7));
+      mat4.multiply(tail, tail, mat4.fromRotationY(Math.sin(t * 3.8) * 0.24));
+      return { base, wingL, wingR, tail };
+    }
+
+    function drawDragon(P, dm) {
+      gl.uniformMatrix4fv(P.u.uModel, false, dm.base);
+      drawObj(gpuDragonBody, P);
+      gl.uniformMatrix4fv(P.u.uModel, false, dm.wingL);
+      drawObj(gpuDragonWingL, P);
+      gl.uniformMatrix4fv(P.u.uModel, false, dm.wingR);
+      drawObj(gpuDragonWingR, P);
+      gl.uniformMatrix4fv(P.u.uModel, false, dm.tail);
+      drawObj(gpuDragonTail, P);
+    }
+
+    function setCommon(P, light, time) {
+      gl.uniform3fv(P.u.uSunDir, light.sunDir);
+      gl.uniform3fv(P.u.uSunColor, light.sun);
+      gl.uniform3fv(P.u.uSkyTop, light.skyTop);
+      gl.uniform3fv(P.u.uSkyHorizon, light.skyHor);
+      gl.uniform3fv(P.u.uGroundAmbient, light.groundAmb);
+      gl.uniform1f(P.u.uExposure, light.exposure);
+      gl.uniform1f(P.u.uTime, time);
+    }
+
+    const shadowCenter = [0, 2, 3];
+    const SHADOW_EXTENT = 46;
+
+    let lastTime = performance.now();
+    function frame(now) {
+      const dt = Math.min(0.05, (now - lastTime) / 1000);
+      lastTime = now;
+      const time = now * 0.001;
+      resize();
+
+      if (cam.autoOrbit) cam.goalYaw += dt * 0.22;
+
+      if (keys.size > 0) {
+        const speed = Math.max(8, cam.dist * 0.55) * dt;
+        const fwdX = -Math.sin(cam.yaw), fwdZ = Math.cos(cam.yaw);
+        const rightX = Math.cos(cam.yaw), rightZ = Math.sin(cam.yaw);
+        if (keys.has('w') || keys.has('arrowup')) { cam.goalTarget[0] += fwdX * speed; cam.goalTarget[2] += fwdZ * speed; }
+        if (keys.has('s') || keys.has('arrowdown')) { cam.goalTarget[0] -= fwdX * speed; cam.goalTarget[2] -= fwdZ * speed; }
+        if (keys.has('a') || keys.has('arrowleft')) { cam.goalTarget[0] -= rightX * speed; cam.goalTarget[2] -= rightZ * speed; }
+        if (keys.has('d') || keys.has('arrowright')) { cam.goalTarget[0] += rightX * speed; cam.goalTarget[2] += rightZ * speed; }
+        if (keys.has('e')) cam.goalTarget[1] = Math.min(25, cam.goalTarget[1] + speed * 0.6);
+        if (keys.has('q')) cam.goalTarget[1] = Math.max(0.5, cam.goalTarget[1] - speed * 0.6);
+      }
+
+      const damp = 1 - Math.exp(-9 * dt);
+      cam.yaw += (cam.goalYaw - cam.yaw) * damp;
+      cam.pitch += (cam.goalPitch - cam.pitch) * damp;
+      cam.dist += (cam.goalDist - cam.dist) * damp;
+      for (let i = 0; i < 3; i++) cam.target[i] += (cam.goalTarget[i] - cam.target[i]) * damp;
+
+      const eyeX = cam.target[0] + Math.sin(cam.yaw) * Math.cos(cam.pitch) * cam.dist;
+      let eyeY = cam.target[1] + Math.sin(cam.pitch) * cam.dist;
+      const eyeZ = cam.target[2] - Math.cos(cam.yaw) * Math.cos(cam.pitch) * cam.dist;
+      eyeY = Math.max(eyeY, terrainHeight(eyeX, eyeZ) + 0.8);
+      const eye = [eyeX, eyeY, eyeZ];
+
+      const light = getLighting(state.sunHour);
+      const dm = state.showDragon ? dragonMatrices(now) : null;
+
+      // --- Shadow pass ---
+      const shadowsOn = state.showShadows && shadowsSupported;
+      if (shadowsOn) {
+        const sd = v3.norm(light.sunDir);
+        const lpos = v3.add(shadowCenter, v3.scale(sd, 110));
+        mat4.lookAt(lightView, lpos, shadowCenter, [0, 1, 0]);
+        mat4.ortho(lightProj, -SHADOW_EXTENT, SHADOW_EXTENT, -SHADOW_EXTENT, SHADOW_EXTENT, 1, 230);
+        mat4.multiply(lightVP, lightProj, lightView);
+
+        gl.bindTexture(gl.TEXTURE_2D, null);
+        gl.bindFramebuffer(gl.FRAMEBUFFER, shadowFB);
+        gl.viewport(0, 0, SHADOW_SIZE, SHADOW_SIZE);
+        gl.clearColor(1, 1, 1, 1);
+        gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+        gl.enable(gl.DEPTH_TEST);
+        gl.depthMask(true);
+        gl.disable(gl.CULL_FACE);
+        useProg(shadowP);
+        gl.uniformMatrix4fv(shadowP.u.uLightVP, false, lightVP);
+        gl.uniformMatrix4fv(shadowP.u.uModel, false, identityMat);
+        drawObj(gpuMain, shadowP);
+        if (state.showRoof) drawObj(gpuRoof, shadowP);
+        if (state.showTrees) drawObj(gpuTrees, shadowP);
+        if (dm) drawDragon(shadowP, dm);
+        gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+      }
+
+      // --- Main pass ---
+      gl.viewport(0, 0, canvas.width, canvas.height);
+      gl.clearColor(0.6, 0.7, 0.8, 1.0);
+      gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+
+      const aspect = canvas.width / Math.max(1, canvas.height);
+      mat4.perspective(projMat, (45 * Math.PI) / 180, aspect, 0.25, 900.0);
+      mat4.lookAt(viewMat, eye, cam.target, [0, 1, 0]);
+      mat4.multiply(vpMat, projMat, viewMat);
+
+      // Sky
+      gl.disable(gl.DEPTH_TEST);
+      gl.depthMask(false);
+      gl.disable(gl.CULL_FACE);
+      useProg(skyP);
+      setCommon(skyP, light, time);
+      gl.uniformMatrix4fv(skyP.u.uVP, false, vpMat);
+      gl.uniform3fv(skyP.u.uCamPos, eye);
+      gl.uniform1f(skyP.u.uNightGlow, light.twilight);
+      gl.bindBuffer(gl.ARRAY_BUFFER, skyBuf.buffer);
+      gl.enableVertexAttribArray(skyP.a.aPos);
+      gl.vertexAttribPointer(skyP.a.aPos, 3, gl.FLOAT, false, 12, 0);
+      gl.drawArrays(gl.TRIANGLES, 0, skyBuf.count);
+
+      // Scene
+      gl.enable(gl.DEPTH_TEST);
+      gl.depthMask(true);
+      useProg(mainP);
+      setCommon(mainP, light, time);
+      gl.uniformMatrix4fv(mainP.u.uVP, false, vpMat);
+      gl.uniformMatrix4fv(mainP.u.uLightVP, false, lightVP);
+      gl.uniform3fv(mainP.u.uCamPos, eye);
+      gl.uniform1f(mainP.u.uTimberGrey, state.timberGrey);
+      gl.uniform1f(mainP.u.uNightGlow, light.twilight);
+      gl.uniform1f(mainP.u.uShadowOn, shadowsOn ? 1.0 : 0.0);
+      gl.uniform1f(mainP.u.uShadowTexel, 1.0 / SHADOW_SIZE);
+      gl.activeTexture(gl.TEXTURE0);
+      gl.bindTexture(gl.TEXTURE_2D, shadowTex);
+      gl.uniform1i(mainP.u.uShadowMap, 0);
+      gl.uniformMatrix4fv(mainP.u.uModel, false, identityMat);
+
+      gl.enable(gl.CULL_FACE);
+      gl.cullFace(gl.BACK);
+      drawObj(gpuMain, mainP);
+      if (state.showRoof) drawObj(gpuRoof, mainP);
+      gl.disable(gl.CULL_FACE);
+      if (state.showTrees) drawObj(gpuTrees, mainP);
+      drawObj(gpuGrass, mainP);
+      if (dm) drawDragon(mainP, dm);
+      gl.enable(gl.CULL_FACE);
+
+      if (state.showCompass) {
+        // Rose shows where North lies relative to the view direction
+        const deg = 180 - (cam.yaw * 180) / Math.PI;
+        compassRose.style.transform = `rotate(${deg.toFixed(1)}deg)`;
+        camTelemetry.textContent = `Alt ${Math.max(1, Math.round(eyeY))}m · ${compassDir(cam.yaw)} View`;
+      }
+
+      requestAnimationFrame(frame);
+    }
+
+    requestAnimationFrame(frame);
+  })();
+  </script>
+</body>
+</html>
